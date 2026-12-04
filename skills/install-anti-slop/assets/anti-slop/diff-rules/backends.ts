@@ -67,6 +67,11 @@ async function importOptional<T>(load: () => Promise<T>, backend: BackendName, p
 
 const AI_PACKAGES = "ai zod";
 
+const loadAi = () => import("ai");
+const loadTypeSafeAi = () => import("@ai-sdk/typesafe-ai");
+const loadAnthropic = () => import("@ai-sdk/anthropic");
+const loadOpenAiCompatible = () => import("@ai-sdk/openai-compatible");
+
 /** One line per failure: the status code and provider message, without the SDK's request dump. */
 function describeAiError(error: unknown): string {
   if (!hasMessage(error)) return String(error);
@@ -114,10 +119,10 @@ export function decisionModelBackend(options: {
     identity: `decision-model ${where}${options.longContext === true ? " long-context" : ""}`,
     model: options.model,
     async ask(rules, input) {
-      const ai = await importOptional(() => import("ai"), "decision-model", AI_PACKAGES);
+      const ai = await importOptional(loadAi, "decision-model", AI_PACKAGES);
       const model =
         target.kind !== "gateway"
-          ? (await importOptional(() => import("@ai-sdk/typesafe-ai"), "decision-model", `${AI_PACKAGES} @ai-sdk/typesafe-ai`))
+          ? (await importOptional(loadTypeSafeAi, "decision-model", `${AI_PACKAGES} @ai-sdk/typesafe-ai`))
               .createTypeSafeAi({ apiKey: target.apiKey, baseURL: stripSlashes(target.baseURL) })
               .decisionModel(options.model)
           : ai
@@ -281,7 +286,7 @@ export function llmJudgeBackend(options: {
     identity: `llm-judge ${where}`,
     model: options.model,
     async ask(rules, input) {
-      const ai = await importOptional(() => import("ai"), "llm-judge", AI_PACKAGES);
+      const ai = await importOptional(loadAi, "llm-judge", AI_PACKAGES);
       const model =
         target.kind === "gateway"
           ? ai
@@ -291,7 +296,7 @@ export function llmJudgeBackend(options: {
               })
               .languageModel(options.model)
           : target.kind === "factory"
-            ? (await importOptional(() => import("@ai-sdk/anthropic"), "llm-judge", `${AI_PACKAGES} @ai-sdk/anthropic`))
+            ? (await importOptional(loadAnthropic, "llm-judge", `${AI_PACKAGES} @ai-sdk/anthropic`))
                 .createAnthropic({
                   baseURL: `${stripSlashes(target.baseURL)}/api/llm/a/v1`,
                   apiKey: target.apiKey,
@@ -300,7 +305,7 @@ export function llmJudgeBackend(options: {
                 .languageModel(options.model)
             : (
               await importOptional(
-                () => import("@ai-sdk/openai-compatible"),
+                loadOpenAiCompatible,
                 "llm-judge",
                 `${AI_PACKAGES} @ai-sdk/openai-compatible`,
               )
