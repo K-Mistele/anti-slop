@@ -184,7 +184,7 @@ test("run.ts runs ai-guard and the anti-slop checks and fails when either finds 
 		env: { ...process.env, FORCE_COLOR: "0", CI: "", GITHUB_ACTIONS: "" },
 	});
 	assert.equal(result.status, 1, result.stderr);
-	assert.match(result.stdout, /integrity-test-skipped/);
+	assert.match(result.stdout, /Not checked: 1 test-change finding\(s\) \(test-skipped\)/);
 	assert.match(result.stdout, /src\/b\.ts:1 {2}suppression-without-reason/);
 
 	const clean = repo({ "src/a.ts": ["export const a = 1;"] });
@@ -192,6 +192,56 @@ test("run.ts runs ai-guard and the anti-slop checks and fails when either finds 
 	assert.equal(ok.status, 0, ok.stdout + ok.stderr);
 });
 
+const runIntegrity = (cwd: string) =>
+	spawnSync(process.execPath, [join(import.meta.dirname, "run.ts")], {
+		cwd,
+		encoding: "utf8",
+		env: { ...process.env, FORCE_COLOR: "0", CI: "", GITHUB_ACTIONS: "" },
+	});
+
+const mathTest = (call: string): string[] => [
+	'import { expect, it } from "vitest";',
+	`${call}("adds", () => {`,
+	"  expect(1 + 1).toBe(2);",
+	"});",
+	'it("subtracts", () => {',
+	"  expect(2 - 1).toBe(1);",
+	"});",
+];
+
+test("run.ts passes a branch that deletes or skips tests on purpose", () => {
+	const root = repo({
+		"package.json": ['{ "name": "scratch", "private": true }'],
+		"src/math.test.ts": mathTest("it"),
+		"src/old.test.ts": mathTest("it"),
+	});
+	write(root, "src/math.test.ts", mathTest("it.skip"));
+	sh(root, "rm", "-q", "src/old.test.ts");
+	const result = runIntegrity(root);
+	assert.equal(result.status, 0, result.stdout + result.stderr);
+	assert.match(result.stdout, /Not checked: \d+ test-change finding\(s\) \(.*test-file-deleted/);
+	assert.match(result.stdout, /test-skipped/);
+});
+
+test("run.ts still fails a focused test and a weakened tsconfig", () => {
+	const focused = repo({
+		"package.json": ['{ "name": "scratch", "private": true }'],
+		"src/math.test.ts": mathTest("it"),
+	});
+	write(focused, "src/math.test.ts", mathTest("it.only"));
+	const focusedResult = runIntegrity(focused);
+	assert.equal(focusedResult.status, 1, focusedResult.stdout + focusedResult.stderr);
+	assert.match(focusedResult.stdout, /HIGH {5}src\/math\.test\.ts:2 {2}ai-guard\/integrity-test-focused/);
+
+	const tsconfig = repo({
+		"package.json": ['{ "name": "scratch", "private": true }'],
+		"tsconfig.json": ['{ "compilerOptions": { "strict": true } }'],
+	});
+	write(tsconfig, "tsconfig.json", ['{ "compilerOptions": { "strict": false } }']);
+	const tsconfigResult = runIntegrity(tsconfig);
+	assert.equal(tsconfigResult.status, 1, tsconfigResult.stdout + tsconfigResult.stderr);
+	assert.match(tsconfigResult.stdout, /ai-guard\/integrity-tsconfig-weakened/);
+});
 let failed = 0;
 for (const [name, run] of tests) {
 	try {
