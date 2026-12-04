@@ -59,7 +59,7 @@ function stagedFiles(): string[] {
 	return result.stdout
 		.split("\0")
 		.filter((path) => LINTABLE.has(extname(path)) && isFile(path))
-		.sort((left, right) => left.localeCompare(right));
+		.sort();
 }
 
 function stageEnv(stage: Stage): NodeJS.ProcessEnv {

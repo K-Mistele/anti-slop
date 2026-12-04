@@ -12,7 +12,7 @@ anti-slop was created by [Dillon Mulroy](https://github.com/dmmulroy) at [dmmulr
 - A Martin Fowler AST code-smell bundle (`anti-slop-martinfowler`).
 - Diff rules that judge a whole change set, for smells such as shotgun surgery and scope creep.
 - Four test-honesty rules from [interfere-inc/landmines](https://github.com/interfere-inc/landmines) (MIT), installed from npm as `@interfere/landmines`: `strict-msw`, `no-fixed-sleep`, `no-unsignaled-poll`, and `no-flake-masking`.
-- Ten Effect runtime rules from [cevr/effect-oxlint](https://github.com/cevr/effect-oxlint) (MIT), installed from npm as `oxlint-plugin-effect` in repositories on Effect 4.1 or later, such as `noSilentCatchAll`, `noUnboundedConcurrency`, and `requireForceKillAfter`.
+- Eleven Effect runtime rules from [cevr/effect-oxlint](https://github.com/cevr/effect-oxlint) (MIT), installed from npm as `oxlint-plugin-effect` in repositories on Effect 4.1 or later, such as `noSilentCatchAll`, `noUnboundedConcurrency`, and `requireForceKillAfter`.
 - Eleven Effect rules from [mpsuesser/enfect](https://github.com/mpsuesser/enfect/tree/main/plugins/oxlint) (MIT), installed from npm as `@enfect/oxlint` in Effect repositories, such as `effect-promise-vs-trypromise`, `prefer-option-over-null`, and `avoid-mutable-state`, and `anti-slop-effect/stream-large-files`, ported from enfect's `stream-large-files` pattern.
 - Six AI-shortcut rules from [ai-guard-dev/eslint-plugin-ai-guard](https://github.com/ai-guard-dev/eslint-plugin-ai-guard) (MIT), installed from npm as `eslint-plugin-ai-guard`, such as `no-placeholder-implementation`, `no-test-env-branch`, and `no-undeclared-import`, and `anti-slop/no-dev-env-branch`, a development-mode variant of `no-test-env-branch`.
 - An `integrity` script that fails a branch that weakens its own checks: it runs `ai-guard integrity` and adds checks for oxlint disable comments without a reason and weakened oxlint configs.
@@ -36,7 +36,7 @@ Then ask your coding agent to install anti-slop. The skill does the following:
 - runs `scripts/install.mjs`, which copies the plugin to `tools/oxlint/anti-slop/`;
 - installs `oxlint` and `@oxlint/plugins` at matching versions, `@interfere/landmines`, `eslint-plugin-ai-guard`, and `@typescript-eslint/parser`;
 - merges the plugin into your existing Oxlint or Vite+ config, with every core rule, the four landmines testing rules, and the six ai-guard rules enabled;
-- enables the Effect rules, the `@effect/tsgo` diagnostics, and the eleven `@enfect/oxlint` rules when `effect` is a direct dependency, plus the ten cevr/effect-oxlint rules from `oxlint-plugin-effect` on Effect 4.1 or later;
+- enables the Effect rules, the `@effect/tsgo` diagnostics, and the eleven `@enfect/oxlint` rules when `effect` is a direct dependency, plus the eleven cevr/effect-oxlint rules from `oxlint-plugin-effect` on Effect 4.1 or later;
 - enables the XState rules when `xstate` is a direct dependency;
 - adds an `integrity` script, a pre-commit hook (free rules on staged files), and a pre-push hook (free rules plus Jev rules on changed lines, then `integrity`) with your existing hook tool;
 - runs your lint and typecheck.
@@ -164,6 +164,7 @@ export default defineConfig({
     "effect/noUnboundedConcurrency": "error",
     "effect/requireSuppressionReason": "error",
     "effect/requireForceKillAfter": "error",
+    "effect/noLocaleCompare": "error",
 
     "enfect/effect-promise-vs-trypromise": "error",
     "enfect/prefer-redacted-config": "error",
@@ -410,7 +411,7 @@ These six rules come from [ai-guard-dev/eslint-plugin-ai-guard](https://github.c
 
 ### Effect runtime (`effect`, error)
 
-These ten rules come from [cevr/effect-oxlint](https://github.com/cevr/effect-oxlint) by cevr, under the MIT license. anti-slop does not vendor them: in repositories whose direct `effect` dependency is 4.1 or later, install `oxlint-plugin-effect` from npm and register its `plugin` entry point as the `effect` plugin. The package imports `effect` at runtime, so Effect 3 and 4.0 repositories skip it. Use only these ten, not the package's recommended preset, which also enables rules that duplicate anti-slop, landmines, or `@effect/tsgo` checks, bans ordinary language features such as `null`, ternaries, `async`, and `throw`, and bans the SAFETY comments that `require-safety-comment-for-type-assertion` requires. `noUnboundedRetry` stays off because version 0.32.4 reports retries bounded with `Schedule.upTo` or a later `Effect.timeout`; use `anti-slop-effect/no-unbounded-retry`, a corrected port, instead.
+These eleven rules come from [cevr/effect-oxlint](https://github.com/cevr/effect-oxlint) by cevr, under the MIT license. anti-slop does not vendor them: in repositories whose direct `effect` dependency is 4.1 or later, install `oxlint-plugin-effect` from npm and register its `plugin` entry point as the `effect` plugin. The package imports `effect` at runtime, so Effect 3 and 4.0 repositories skip it. Use only these eleven, not the package's recommended preset, which also enables rules that duplicate anti-slop, landmines, or `@effect/tsgo` checks, bans ordinary language features such as `null`, ternaries, `async`, and `throw`, and bans the SAFETY comments that `require-safety-comment-for-type-assertion` requires. `noUnboundedRetry` stays off because version 0.32.4 reports retries bounded with `Schedule.upTo` or a later `Effect.timeout`; use `anti-slop-effect/no-unbounded-retry`, a corrected port, instead.
 
 | Rule | What it checks |
 | --- | --- |
@@ -424,6 +425,7 @@ These ten rules come from [cevr/effect-oxlint](https://github.com/cevr/effect-ox
 | `noUnboundedConcurrency` | `concurrency: "unbounded"` over a collection that can grow. Off for tests. |
 | `requireSuppressionReason` | Lint, Effect, and TypeScript suppressions that do not name their target and give a ` -- ` reason. |
 | `requireForceKillAfter` | `ChildProcess.make` without `forceKillAfter`, so a child that ignores SIGTERM holds its scope open forever when interrupted. |
+| `noLocaleCompare` | `localeCompare` and `Intl.Collator`, which order strings by the process locale, so the same data sorts differently on different machines. Use `Order.String`. |
 
 ### Effect conventions (`enfect`, error unless noted)
 
