@@ -41,6 +41,7 @@ export default defineConfig({
 		"effect/noUnboundedConcurrency": "error",
 		"effect/requireSuppressionReason": "error",
 		"effect/requireForceKillAfter": "error",
+		"effect/noLocaleCompare": "error",
 		"enfect/throw-in-effect-gen": "error",
 		"enfect/effect-promise-vs-trypromise": "error",
 		"enfect/prefer-redacted-config": "error",
