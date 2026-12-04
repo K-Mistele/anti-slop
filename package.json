@@ -18,26 +18,31 @@
     "check:skill-assets": "node scripts/sync-skill-assets.mjs --check"
   },
   "dependencies": {
-    "@oxlint/plugins": "1.94.0"
+    "@oxlint/plugins": "1.96.0"
   },
   "devDependencies": {
     "@ai-sdk/anthropic": "4.0.105",
     "@ai-sdk/openai-compatible": "3.0.92",
     "@ai-sdk/typesafe-ai": "3.0.40",
-    "@effect/tsgo": "0.70.0",
-    "@enfect/oxlint": "0.10.0",
+    "@effect/tsgo": "0.74.4",
+    "@enfect/oxlint": "0.10.1",
     "@interfere/landmines": "0.1.0",
     "@types/node": "26.2.0",
     "@typescript-eslint/parser": "8.73.0",
     "ai": "7.0.173",
-    "effect": "4.1.4",
+    "effect": "4.2.0",
     "eslint-plugin-ai-guard": "1.4.7",
-    "oxlint": "1.94.0",
+    "oxlint": "1.96.0",
     "oxlint-plugin-effect": "0.32.4",
     "oxlint-plugin-jev": "file:vendor/oxlint-plugin-jev",
-    "tsrs": "0.25.0-ts7.1.0-beta",
+    "tsrs": "7.1.0-beta.tsrs8",
     "tsx": "4.23.12",
     "zod": "4.6.7"
+  },
+  "pnpm": {
+    "overrides": {
+      "@interfere/landmines>@oxlint/plugins": "1.96.0"
+    }
   },
   "packageManager": "pnpm@10.33.0",
   "license": "MIT"
