@@ -42,6 +42,7 @@ export default defineConfig({
 		"effect/requireSuppressionReason": "error",
 		"effect/requireForceKillAfter": "error",
 		"effect/noLocaleCompare": "error",
+		"effect/noDynamicImports": "error",
 		"enfect/throw-in-effect-gen": "error",
 		"enfect/effect-promise-vs-trypromise": "error",
 		"enfect/prefer-redacted-config": "error",
@@ -70,6 +71,11 @@ export default defineConfig({
 				"enfect/avoid-option-getorthrow": "off",
 				"enfect/effect-run-in-body": "off",
 			},
+		},
+		{
+			// CommonJS files and JS tool configs can only load modules with require().
+			files: ["**/*.cjs", "**/*.mjs", "**/*.config.js"],
+			rules: { "effect/noDynamicImports": "off" },
 		},
 		{
 			// Command-line entry points, the only place an Effect program may be run.
