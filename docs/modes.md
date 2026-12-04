@@ -110,8 +110,9 @@ command defaults to `oxlint`. Effect repositories pass their wrapper, for exampl
 - CI: the pre-push commands, then the [diff rules](./diff-rules.md).
 
 `integrity` is the `"integrity": "node tools/oxlint/anti-slop/integrity/run.ts"` script. It fails when the
-branch weakens its own checks: `ai-guard integrity --enforce` (skipped or deleted tests, new suppressions,
-weakened ESLint, TypeScript, coverage, script, CI, and hook settings) plus anti-slop's checks for disable
+branch weakens its own checks: `ai-guard integrity --enforce` (focused tests, new suppressions, weakened
+ESLint, TypeScript, coverage, script, CI, and hook settings; deleted or skipped tests and snapshot updates do not
+fail it) plus anti-slop's checks for disable
 comments without a ` -- reason` and oxlint config changes that lower or remove rules, add `ignorePatterns`, or
 remove `jsPlugins`. It diffs against the same base as `"changed"` mode and honors `ANTI_SLOP_BASE`. It needs
 `eslint-plugin-ai-guard` and `@typescript-eslint/parser` and no network or credentials. Use the package

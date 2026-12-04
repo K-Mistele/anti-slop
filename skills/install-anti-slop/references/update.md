@@ -89,7 +89,7 @@ An installation without the `ai-guard` plugin entry (`eslint-plugin-ai-guard`) p
 
 An installation with `anti-slop/no-tautological-assertion` enabled used a short-lived port; propose replacing it with `ai-guard/no-tautological-assertion` at the same severity, which also reports calls to a locally defined `assert` helper. An installation with `ai-guard/no-invisible-unicode` enabled predates its removal from the fresh install; propose removing it.
 
-An installation without an `integrity` script predates it. Offer `"integrity": "node tools/oxlint/anti-slop/integrity/run.ts"` (it needs `eslint-plugin-ai-guard` and `@typescript-eslint/parser`), run after the lint in the pre-push hook and CI as a fresh install does.
+An installation without an `integrity` script predates it. Offer `"integrity": "node tools/oxlint/anti-slop/integrity/run.ts"` (it needs `eslint-plugin-ai-guard` and `@typescript-eslint/parser`), run after the lint in the pre-push hook and CI as a fresh install does. An installed `integrity/run.ts` without `integrity/ai-guard.ts` predates the filter that stops deleted or skipped tests, fewer tests or assertions, looser assertions, and snapshot updates from failing the branch; replace both files with the upstream copies.
 
 Effect installations with the `enfect` plugin entry but without `enfect/prefer-duration-constructors` and `enfect/avoid-mutable-state` predate those two rules; offer both, with their finding counts, because `avoid-mutable-state` is noisy in established codebases. Offer `anti-slop-effect/stream-large-files`, ported from enfect's `stream-large-files` pattern, as a new Effect rule.
 

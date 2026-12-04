@@ -15,7 +15,7 @@ anti-slop was created by [Dillon Mulroy](https://github.com/dmmulroy) at [dmmulr
 - Eleven Effect runtime rules from [cevr/effect-oxlint](https://github.com/cevr/effect-oxlint) (MIT), installed from npm as `oxlint-plugin-effect` in repositories on Effect 4.1 or later, such as `noSilentCatchAll`, `noUnboundedConcurrency`, and `requireForceKillAfter`.
 - Eleven Effect rules from [mpsuesser/enfect](https://github.com/mpsuesser/enfect/tree/main/plugins/oxlint) (MIT), installed from npm as `@enfect/oxlint` in Effect repositories, such as `effect-promise-vs-trypromise`, `prefer-option-over-null`, and `avoid-mutable-state`, and `anti-slop-effect/stream-large-files`, ported from enfect's `stream-large-files` pattern.
 - Six AI-shortcut rules from [ai-guard-dev/eslint-plugin-ai-guard](https://github.com/ai-guard-dev/eslint-plugin-ai-guard) (MIT), installed from npm as `eslint-plugin-ai-guard`, such as `no-placeholder-implementation`, `no-test-env-branch`, and `no-undeclared-import`, and `anti-slop/no-dev-env-branch`, a development-mode variant of `no-test-env-branch`.
-- An `integrity` script that fails a branch that weakens its own checks: it runs `ai-guard integrity` and adds checks for oxlint disable comments without a reason and weakened oxlint configs.
+- An `integrity` script that fails a branch that weakens its own checks: it runs `ai-guard integrity`, minus its checks on intentionally deleted or skipped tests, and adds checks for oxlint disable comments without a reason and weakened oxlint configs.
 
 See [Jev rules](#jev-rules-llm-judged) and the [rule catalog](#jev-and-diff-rules).
 
@@ -518,10 +518,15 @@ pnpm integrity   # fails if this branch weakens a check compared with its merge 
 
 `node tools/oxlint/anti-slop/integrity/run.ts` (`pnpm integrity` here) compares the working tree, untracked files included, with the merge base of `HEAD` and the default branch (`--base <ref>` or `ANTI_SLOP_BASE` picks another), and fails when the change weakens the checks instead of fixing the code. It is deterministic and uses no network. It runs two analyses:
 
-- `ai-guard integrity --enforce` from `eslint-plugin-ai-guard`: skipped, focused, or deleted tests, new eslint and TypeScript suppressions, downgraded ESLint, TypeScript, and coverage settings, weakened `package.json` scripts, removed CI steps, and Git hook bypasses. High-confidence findings fail; advisory findings only print. It needs `@typescript-eslint/parser` to read TypeScript.
+- `ai-guard integrity --enforce` from `eslint-plugin-ai-guard`: focused tests, new eslint and TypeScript suppressions, downgraded ESLint, TypeScript, test, and coverage settings, weakened `package.json` scripts, removed CI steps, Git hook bypasses, more `as any` casts, and new baseline acceptances. High-confidence findings fail; advisory findings only print. It needs `@typescript-eslint/parser` to read TypeScript. Deleting or skipping tests, fewer tests or assertions, looser assertions, and snapshot updates are often intentional, so `integrity` drops ai-guard's `test-file-deleted`, `test-skipped`, `test-count-reduced`, `assertions-reduced`, `assertion-loosened`, and `snapshot-update` findings and prints only their count. ai-guard cannot turn off single checks, so [`integrity/ai-guard.ts`](src/integrity/ai-guard.ts) filters its JSON report.
 - anti-slop's checks for what ai-guard does not read: an `oxlint-disable` or `eslint-disable` comment added without a ` -- reason`, and changes to `.oxlintrc.json` or `oxlint.config.ts` that lower a rule's severity, turn a rule off (including in an override), remove a rule, add an `ignorePatterns` entry, or remove a `jsPlugins` entry. Config files are read as text, never executed, so entries computed at runtime are not compared.
 
 ```text
+ai-guard integrity: compared with origin/main (3944fc34ea79)
+  1 finding(s):
+  HIGH     tsconfig.json:4  ai-guard/integrity-tsconfig-weakened
+      `compilerOptions.strict` turned off.
+  Not checked: 2 test-change finding(s) (test-file-deleted, test-skipped).
 anti-slop integrity: compared with origin/main (3944fc34ea79)
   3 finding(s):
   src/session.ts:41  suppression-without-reason
