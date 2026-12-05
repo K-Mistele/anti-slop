@@ -191,19 +191,26 @@ Complete when the operation and target path are established and pre-existing wor
 
    ```ts
    import { presets } from "@effect/tsgo/oxlint-presets";
+   import { Array, Record, Struct } from "effect";
 
-   const effectTsgoRules = Object.values(presets).flatMap((preset) =>
-     Object.keys(preset.rules ?? {}),
+   const effectTsgoPresets = Record.values(presets);
+
+   const effectTsgoRules = Array.flatMap(effectTsgoPresets, (preset) =>
+     preset.rules === undefined ? [] : Struct.keys(preset.rules),
    );
 
    export default defineConfig({
-     extends: Object.values(presets),
+     extends: effectTsgoPresets,
      rules: {
-       ...Object.fromEntries(effectTsgoRules.map((rule) => [rule, "error"])),
+       ...Record.fromEntries(
+         Array.map(effectTsgoRules, (rule): [string, "error"] => [rule, "error"]),
+       ),
        "effecttsgo/missing-pipeable-signature": "off",
      },
    });
    ```
+
+   The config uses Effect's `Array`, `Record`, and `Struct` because the lint checks `oxlint.config.ts` too: written with `Object.values`, `Object.keys`, and `Object.fromEntries`, it fails the `effecttsgo` rules it enables.
 
    `--tsrs-lint` is experimental in `@effect/tsgo`. If `effect-tsgo --tsrs-lint` fails to start or crashes on the repository, fall back to tsgolint: install `oxlint-tsgolint` at the version in step 2, add `"prepare": "effect-tsgo patch --oxlint"` and run it, and lint with plain `oxlint`. Report the fallback and the tsrs failure to the user.
 
@@ -333,7 +340,7 @@ Complete when the operation and target path are established and pre-existing wor
 
    Complete when each opted-in check is installed with the user knowing where it sends code, and no model check is installed without that opt-in.
 
-5. Add the `integrity` script, `"integrity": "node tools/oxlint/anti-slop/integrity/run.ts"`. It compares the working tree with the merge base of `HEAD` and the default branch (`--base <ref>` or `ANTI_SLOP_BASE` overrides), runs `ai-guard integrity --enforce` (focused tests, new suppressions, weakened ESLint, TypeScript, test, coverage, script, CI, and hook settings) without its findings on deleted, skipped, or shrunken tests, looser assertions, and snapshot updates, which are often intentional, and adds anti-slop's checks for `oxlint-disable`/`eslint-disable` comments without a ` -- reason` and for `.oxlintrc.json` or `oxlint.config.ts` changes that lower or remove a rule, turn one off, add `ignorePatterns`, or remove a `jsPlugins` entry. It is deterministic, uses no network, and exits 1 when a check was weakened. When it reports a finding, fix the cause instead of accepting it; `ai-guard integrity --accept` records an acceptance in `.ai-guard-baseline.json` and is for the user to run, not the agent.
+5. Add the `integrity` script, `"integrity": "node tools/oxlint/anti-slop/integrity/run.ts"`. It compares the working tree with the merge base of `HEAD` and the default branch (`--base <ref>` or `ANTI_SLOP_BASE` overrides), runs `ai-guard integrity --enforce` (focused tests, new suppressions, weakened ESLint, TypeScript, test, coverage, script, CI, and hook settings) without its findings on deleted, skipped, or shrunken tests, looser assertions, and snapshot updates, which are often intentional, and adds anti-slop's checks for `oxlint-disable`/`eslint-disable` comments without a ` -- reason` and for `.oxlintrc.json` or `oxlint.config.ts` changes that lower or remove a rule, turn one off, add `ignorePatterns`, or remove a `jsPlugins` entry. It is deterministic, uses no network, and exits 1 when a check was weakened. On the branch that adds anti-slop itself, it reports the new overrides and ignore patterns, because the merge base has no anti-slop configuration; that is expected until the install reaches the default branch, so report it rather than changing the configuration. When it reports a finding, fix the cause instead of accepting it; `ai-guard integrity --accept` records an acceptance in `.ai-guard-baseline.json` and is for the user to run, not the agent.
 
 6. Git hooks and CI: **ask first, and install nothing in this step without a yes.** Hooks change what every `git commit` and `git push` runs for everyone who clones the repository, so they need the user's explicit consent even when the rest of the install was requested.
 
