@@ -85,3 +85,37 @@ for (const { destination, expected, from } of bundles) {
     console.log(`Synced ${name}.`);
   }
 }
+
+// The versions the skill and README tell consumers to install must be the ones this repository tests.
+function checkPinnedVersions() {
+  const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const tested = { ...manifest.dependencies, ...manifest.devDependencies };
+  // oxlint-tsgolint is only the tsgolint fallback; this repository lints with tsrs and does not install it.
+  const notInstalledHere = new Set(["oxlint-tsgolint"]);
+  const sources = [
+    ["skills/install-anti-slop/SKILL.md", /^\s*\| `([^`]+)` \| `([^`]+)` \|/gm],
+    ["README.md", /--save-exact((?: [^\s#]+)+)/g],
+  ];
+  const problems = [];
+  for (const [file, pattern] of sources) {
+    const text = readFileSync(join(root, file), "utf8");
+    const pins = [...text.matchAll(pattern)].flatMap((match) =>
+      match[2] === undefined
+        ? match[1].trim().split(/\s+/).map((spec) => {
+            const at = spec.lastIndexOf("@");
+            return [spec.slice(0, at), spec.slice(at + 1)];
+          })
+        : [[match[1], match[2]]],
+    );
+    if (pins.length === 0) problems.push(`${file}: no pinned versions found`);
+    for (const [name, version] of pins) {
+      if (notInstalledHere.has(name)) continue;
+      if (tested[name] === undefined) problems.push(`${file}: ${name} is not a dependency of this repository`);
+      else if (tested[name] !== version) problems.push(`${file}: ${name}@${version}, but package.json has ${tested[name]}`);
+    }
+  }
+  if (problems.length > 0) throw new Error(`pinned versions differ from package.json:\n${problems.join("\n")}`);
+  console.log("Pinned versions in SKILL.md and README.md match package.json.");
+}
+
+if (check) checkPinnedVersions();

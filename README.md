@@ -61,13 +61,13 @@ The script refuses to overwrite an existing directory. `--force` overrides that 
 ```sh
 git clone --depth 1 https://github.com/K-Mistele/anti-slop /tmp/anti-slop
 mkdir -p tools/oxlint && cp -R /tmp/anti-slop/src tools/oxlint/anti-slop
-npm install --save-dev --save-exact oxlint@1.93.0 @oxlint/plugins@1.93.0 @interfere/landmines@0.1.0
-npm install --save-dev --save-exact eslint-plugin-ai-guard@1.4.7 @typescript-eslint/parser@8.73.0
-npm install --save-dev --save-exact @enfect/oxlint@0.10.0 # Effect repositories only
+npm install --save-dev --save-exact oxlint@1.96.0 @oxlint/plugins@1.96.0 @interfere/landmines@0.1.0
+npm install --save-dev --save-exact eslint-plugin-ai-guard@1.4.8 @typescript-eslint/parser@8.73.0
+npm install --save-dev --save-exact @effect/tsgo@0.74.4 tsrs@7.1.0-beta.tsrs8 @enfect/oxlint@0.10.1 # Effect repositories only
 npm install --save-dev --save-exact oxlint-plugin-effect@0.32.4 # Effect 4.1 or later only
 ```
 
-If you already depend on `oxlint`, install `@oxlint/plugins` at exactly that version instead. The upstream repository is tested with 1.86.0. Running `node /tmp/anti-slop/skills/install-anti-slop/scripts/install.mjs --jev` from your repository does the same copy and also adds the Jev fork.
+These are the versions this repository is tested with; `check:skill-assets` fails when they drift from `package.json`. If you already depend on `oxlint`, install `@oxlint/plugins` at exactly that version instead. Running `node /tmp/anti-slop/skills/install-anti-slop/scripts/install.mjs --jev` from your repository does the same copy and also adds the Jev fork.
 
 Keep `src/vendor/eslint-stylistic/LICENSE` and `UPSTREAM.md` with the copy, because `require-readable-spacing` includes MIT-licensed code from ESLint Stylistic.
 
@@ -343,8 +343,8 @@ diff-rules: 1 warning(s), 0 error(s).
 
 The diff rules have three backends:
 
-- `decision-model`: TypeSafe Jev, reached directly, through Factory, or through AI Gateway.
-- `llm-judge`: a chat model through Factory, AI Gateway, or any OpenAI-compatible server.
+- `decision-model`: TypeSafe Jev, reached directly or through AI Gateway.
+- `llm-judge`: a chat model through AI Gateway or any OpenAI-compatible server.
 - `command`: any CLI agent, such as `claude -p` or `droid exec`.
 
 The model backends load the Vercel AI SDK from your `node_modules`. Install only the packages your backend needs; [docs/diff-rules.md](docs/diff-rules.md#dependencies) lists them. With no backend configured, the runner prints a warning and exits 0.
@@ -356,7 +356,6 @@ Both Jev and the diff rules use the first credential they find.
 | Variable | Used by | Notes |
 | --- | --- | --- |
 | `TYPESAFE_API_KEY` (or `TYPESAFE_AI_API_KEY`) | Jev, diff rules (`decision-model`) | Get a key at <https://console.typesafe.ai>. |
-| `FACTORY_API_KEY`, optional `FACTORY_API_BASE_URL` | Jev, diff rules (`decision-model`; `llm-judge` when `LLM_JUDGE_MODEL` is set) | The decision endpoint accepts only aliases such as `jev-latest`. The organization needs the `decision_models` flag. The judge goes through Factory's Anthropic proxy and needs `@ai-sdk/anthropic`. |
 | `AI_GATEWAY_API_KEY` | Jev (gateway model ids, judge mode), diff rules (both model backends) | Uses AI Gateway model ids, such as `typesafe-ai/jev` or `openai/gpt-5-mini`. |
 | `LLM_JUDGE_BASE_URL` with `LLM_JUDGE_MODEL`, optional `LLM_JUDGE_API_KEY` | Diff rules (`llm-judge`) | Works with any OpenAI-compatible server. Needs `@ai-sdk/openai-compatible`. |
 | `--command`, `ANTI_SLOP_DIFF_RULES_COMMAND`, or `command` in the config | Diff rules (`command`) | The command reads the prompt on stdin and prints JSON. It needs no packages. |

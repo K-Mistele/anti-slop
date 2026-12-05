@@ -32,7 +32,7 @@ import { errorMessage } from "../shared/error-message.ts";
 const LINTABLE = new Set([".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx"]);
 // What oxlint-plugin-jev reads to pick a backend. Without them it skips every Jev rule. `CI` goes
 // too, because the Jev plugins fail a CI run that has no credential.
-const JEV_CREDENTIALS = ["TYPESAFE_API_KEY", "TYPESAFE_AI_API_KEY", "FACTORY_API_KEY", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "CI"];
+const JEV_CREDENTIALS = ["TYPESAFE_API_KEY", "TYPESAFE_AI_API_KEY", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "CI"];
 const STAGES = ["commit", "push", "full"] as const;
 const USAGE = "usage: node lint.ts <commit|push|full> [command...]";
 

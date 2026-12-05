@@ -88,7 +88,6 @@ Get an API key from <https://console.typesafe.ai>, or use an LLM judge (see [Jud
 | Variable | Meaning |
 | --- | --- |
 | `TYPESAFE_API_KEY` | TypeSafe API key (`TYPESAFE_AI_API_KEY` works too). |
-| `FACTORY_API_KEY` | A Factory API key. Without a TypeSafe key, Jev runs on Factory's decision endpoint (`FACTORY_API_BASE_URL`, default `https://api.factory.ai`). Factory serves only aliases such as `jev-latest`, so a pinned `model` is refused, and the org needs the `decision_models` feature. |
 | `AI_GATEWAY_API_KEY` | Needed instead when `model` is an AI Gateway id such as `typesafe-ai/jev`, or for an LLM judge without a `provider` module. |
 | `TYPESAFE_BASE_URL` | Another TypeSafe host, such as a mock, without `/v1`. |
 | `JEV_MODE` | `all` asks about every match, even for rules set to `mode: "changed"`. |
@@ -210,7 +209,7 @@ sends nothing for it. A rule without `mode` asks about every file it matches.
 
 ## CI
 
-- Set `TYPESAFE_API_KEY` (or `FACTORY_API_KEY` or `AI_GATEWAY_API_KEY`) as a secret. Without it, or when Jev times out or
+- Set `TYPESAFE_API_KEY` (or `AI_GATEWAY_API_KEY`) as a secret. Without it, or when Jev times out or
   errors, the plugin warns and reports nothing, except under `CI` with `ci: "fail"`, which both
   plugin entries set, where the run fails.
 - On pull requests, run `node tools/oxlint/anti-slop/modes/lint.ts push` with
