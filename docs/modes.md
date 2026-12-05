@@ -80,7 +80,7 @@ is.
 ## Jev rules and credentials
 
 Jev rules run when a decision-model credential is set (`TYPESAFE_API_KEY` or `TYPESAFE_AI_API_KEY`,
-`FACTORY_API_KEY`, or `AI_GATEWAY_API_KEY`, with their base URL variables), and otherwise warn once
+or `AI_GATEWAY_API_KEY`, with their base URL variables), and otherwise warn once
 and skip. Under `CI`, the anti-slop Jev plugins fail instead (`ci: "fail"`). The Oxlint editor
 extension inherits the editor's environment, so if a credential is set there it asks Jev on every
 edit; keep the key out of the editor's environment, or point the editor at a config without the Jev

@@ -76,7 +76,7 @@ function lint(root: string, files: ReadonlyArray<string>, env: Readonly<Record<s
 				!key.startsWith("ANTI_SLOP_") &&
 				!key.startsWith("JEV_") &&
 				!key.startsWith("TYPESAFE") &&
-				!["FACTORY_API_KEY", "FACTORY_API_BASE_URL", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN"].includes(key),
+				!["AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN"].includes(key),
 		),
 	);
 	const child = spawn(oxlint, ["--format", "unix", "-c", ".oxlintrc.json", ...files], {

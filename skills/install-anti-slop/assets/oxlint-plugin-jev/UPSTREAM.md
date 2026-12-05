@@ -1,7 +1,7 @@
 # oxlint-plugin-jev (vendored build)
 
 - Source: https://github.com/K-Mistele/oxlint-plugin-jev
-- Commit: fac16262dfcf13f5733a7b391d34d2f6e4b626fb
+- Commit: 5c4f007dd419ede560507fbf38c54237cc1309bb
 - Built with `pnpm build:jev` in anti-slop (`npm ci` and `vp pack` in the `vendor/oxlint-plugin-jev` submodule).
 - Contents: `dist/`, `LICENSE`, `README.md`, and `package.json` keeping only `name`, `version`, `description`, `license`, `type`, `exports`, `files`, `dependencies`, `peerDependencies`, `engines`.
 

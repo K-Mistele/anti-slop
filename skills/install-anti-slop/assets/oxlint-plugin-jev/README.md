@@ -5,7 +5,7 @@
 
 [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) rules written in plain English. Each rule is a yes/no question about a function, a call, a JSX element, or a whole file. The plugin sends every match to [TypeSafe Jev](https://typesafe.ai), a decision model, or, in judge mode, to any [AI SDK](https://ai-sdk.dev) chat model, and reports when the yes-probability reaches the rule's cutoff.
 
-This is Kyle Mistele's fork of [wobsoriano/oxlint-plugin-jev](https://github.com/wobsoriano/oxlint-plugin-jev). It adds per-rule messages, `jev/suggest`, `createJevPlugin`, per-rule changed-lines mode, a per-match cache, judge mode, the AI Gateway fallback, and Factory credentials.
+This is Kyle Mistele's fork of [wobsoriano/oxlint-plugin-jev](https://github.com/wobsoriano/oxlint-plugin-jev). It adds per-rule messages, `jev/suggest`, `createJevPlugin`, per-rule changed-lines mode, a per-match cache, judge mode, and the AI Gateway fallback.
 
 ## Install
 
@@ -25,22 +25,20 @@ You can also vendor a built copy. The `install-anti-slop` skill in [K-Mistele/an
 
 The first credential that is set wins:
 
-| Order | Variable                                      | Backend                                                                                                                                                                                                                                                                                   |
-| ----- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | `TYPESAFE_API_KEY` or `TYPESAFE_AI_API_KEY`   | TypeSafe directly ([console](https://console.typesafe.ai)).                                                                                                                                                                                                                               |
-| 2     | `FACTORY_API_KEY`                             | Factory's decision endpoint, billed to your Factory org. The org needs the `decision_models` feature, or every request gets a 403. Factory serves only aliases such as `jev-latest` and `jev-preview`, so a pinned `model` such as `jev-1.13.0` is refused, and `longContext` is ignored. |
-| 3     | `AI_GATEWAY_API_KEY` (or `VERCEL_OIDC_TOKEN`) | [AI Gateway](https://ai-sdk.dev/providers/ai-sdk-providers/ai-gateway): `jev-latest` maps to `typesafe-ai/jev`, and another id to `typesafe-ai/<id>`.                                                                                                                                     |
+| Order | Variable                                      | Backend                                                                                                                                               |
+| ----- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `TYPESAFE_API_KEY` or `TYPESAFE_AI_API_KEY`   | TypeSafe directly ([console](https://console.typesafe.ai)).                                                                                           |
+| 2     | `AI_GATEWAY_API_KEY` (or `VERCEL_OIDC_TOKEN`) | [AI Gateway](https://ai-sdk.dev/providers/ai-sdk-providers/ai-gateway): `jev-latest` maps to `typesafe-ai/jev`, and another id to `typesafe-ai/<id>`. |
 
 AI Gateway credentials are also what a `model` containing `/` (such as `"typesafe-ai/jev"`) and a judge without a `provider` module use, regardless of the other keys.
 
 Other variables:
 
-| Variable               | Meaning                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `TYPESAFE_BASE_URL`    | Another TypeSafe host, without `/v1`. `TYPESAFE_AI_BASE_URL` is the same with `/v1`; this one wins. |
-| `FACTORY_API_BASE_URL` | Another Factory host, such as `https://dev.api.factory.ai`. Defaults to `https://api.factory.ai`.   |
-| `JEV_CHANGED_BASE`     | The base ref for [changed lines](#changed-lines) when a rule sets no `base`.                        |
-| `JEV_MODE`             | `all` checks every match, even for rules set to `mode: "changed"`. For full runs.                   |
+| Variable            | Meaning                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| `TYPESAFE_BASE_URL` | Another TypeSafe host, without `/v1`. `TYPESAFE_AI_BASE_URL` is the same with `/v1`; this one wins. |
+| `JEV_CHANGED_BASE`  | The base ref for [changed lines](#changed-lines) when a rule sets no `base`.                        |
+| `JEV_MODE`          | `all` checks every match, even for rules set to `mode: "changed"`. For full runs.                   |
 
 With no credential, the plugin warns once and reports nothing. Set `ci: "fail"` so CI fails instead.
 
@@ -290,7 +288,6 @@ npm run build
 npm run check   # format, lint, typecheck
 npm test        # builds first, since the worker tests run against dist/
 TYPESAFE_API_KEY=... npm test   # any credential from Backends also runs example/ against the real API
-FACTORY_API_KEY=... npm test    # the same, through Factory's decision endpoint
 ```
 
 ## License
