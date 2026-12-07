@@ -16,6 +16,8 @@ anti-slop was created by [Dillon Mulroy](https://github.com/dmmulroy) at [dmmulr
 - Eleven Effect rules from [mpsuesser/enfect](https://github.com/mpsuesser/enfect/tree/main/plugins/oxlint) (MIT), installed from npm as `@enfect/oxlint` in Effect repositories, such as `effect-promise-vs-trypromise`, `prefer-option-over-null`, and `avoid-mutable-state`, and `anti-slop-effect/stream-large-files`, ported from enfect's `stream-large-files` pattern.
 - Six AI-shortcut rules from [ai-guard-dev/eslint-plugin-ai-guard](https://github.com/ai-guard-dev/eslint-plugin-ai-guard) (MIT), installed from npm as `eslint-plugin-ai-guard`, such as `no-placeholder-implementation`, `no-test-env-branch`, and `no-undeclared-import`, and `anti-slop/no-dev-env-branch`, a development-mode variant of `no-test-env-branch`.
 - An `integrity` script that fails a branch that weakens its own checks: it runs `ai-guard integrity`, minus its checks on intentionally deleted or skipped tests, and adds checks for oxlint disable comments without a reason and weakened oxlint configs.
+- A way to roll a noisy rule in one area at a time: `ratchet/count.ts` counts a rule's findings per area, and the `ratchet-anti-slop-rule` skill keeps new code clean, turns the rule on only for areas that pass, and runs a gardening loop of small fix-only pull requests ([docs/ratchet.md](docs/ratchet.md)).
+- The [`design-control-loop`](skills/design-control-loop/) skill from [humanlayer/skills](https://github.com/humanlayer/skills) (MIT), which designs and schedules agentic control loops like that gardening loop.
 
 See [Jev rules](#jev-rules-llm-judged) and the [rule catalog](#jev-and-diff-rules).
 
@@ -38,7 +40,7 @@ Then ask your coding agent to install anti-slop. The skill does the following:
 - merges the plugin into your existing Oxlint or Vite+ config, with every core rule, the four landmines testing rules, and the six ai-guard rules enabled;
 - enables the Effect rules, the `@effect/tsgo` diagnostics, and the eleven `@enfect/oxlint` rules when `effect` is a direct dependency, plus the twelve cevr/effect-oxlint rules from `oxlint-plugin-effect` on Effect 4.1 or later;
 - enables the XState rules when `xstate` is a direct dependency;
-- adds an `integrity` script, a pre-commit hook (free rules on staged files), and a pre-push hook (free rules plus Jev rules on changed lines, then `integrity`) with your existing hook tool;
+- adds an `integrity` script, and, if you say yes when it asks, a pre-commit hook (free rules on staged files) and a pre-push hook (free rules plus Jev rules, then `integrity`) with your existing hook tool;
 - runs your lint and typecheck.
 
 The Jev rules and diff rules make paid model requests, so the skill sets them up only when you ask.
@@ -55,6 +57,16 @@ node <skill-directory>/scripts/install.mjs --jev=vendor/jev    # puts the Jev fo
 ```
 
 The script refuses to overwrite an existing directory. `--force` overrides that check; use it only after you have reviewed the existing copy.
+
+### Other skills
+
+```sh
+npx skills add K-Mistele/anti-slop --skill ratchet-anti-slop-rule   # roll a noisy rule in one area at a time
+npx skills add K-Mistele/anti-slop --skill design-control-loop      # design and schedule an agentic control loop
+npx skills add K-Mistele/anti-slop --skill effect-program-design    # write and review Effect v4 programs
+```
+
+Without `--skill`, `npx skills add K-Mistele/anti-slop` lets you pick from all of them. Add `-y` to skip the prompts.
 
 ### Manually
 
@@ -225,6 +237,21 @@ export default defineConfig({
 Every rule checks the whole file. `["error", { mode: "changed" }]` checks only lines changed on the branch (against the merge base with the default branch), which ignores old violations and checks new code. Nothing defaults to `"changed"`, Jev rules included. anti-slop's own rules and the Jev rules accept `mode` directly; the `plugins/` wrappers add it to the landmines, ai-guard, cevr `effect`, and `enfect` rules. Built-in Oxlint rules and `effecttsgo/*` cannot take a mode and always check every line. [docs/modes.md](docs/modes.md) covers modes, the pre-commit and pre-push hooks, and CI.
 
 Effect repositories should also run every `@effect/tsgo` diagnostic as an error. Those diagnostics are type-aware and run on the Effect-patched tsrs through `effect-tsgo --tsrs-lint oxlint`, which this repository's `lint` script uses with `--type-check` so the same tsrs pass also typechecks, with no `tsc`; tsrs mode is experimental, and the skill falls back to `oxlint-tsgolint` when it fails. The skill sets this up, and [`oxlint.config.ts`](oxlint.config.ts) in this repository shows the configuration.
+
+## Roll out a rule
+
+A rule that is new to a codebase often has more findings than anyone can fix in one change. Roll it in instead ([docs/ratchet.md](docs/ratchet.md)):
+
+- **New code first.** `["error", { mode: "changed" }]` checks only lines changed on the branch, so the count can only go down.
+- **Area by area.** List clean areas in an override at a plain `"error"`, which checks whole files there, and widen the list as areas are cleaned. Never turn the rule off for unfinished areas; `integrity` fails that.
+- **Count what is left.** A temporary, uncommitted config turns the rule on everywhere, and `ratchet/count.ts` groups oxlint's JSON report by area:
+
+  ```sh
+  ANTI_SLOP_MODE=all oxlint -c oxlint.ratchet.config.ts --format json \
+    | node tools/oxlint/anti-slop/ratchet/count.ts --rule anti-slop/no-instanceof
+  ```
+
+- **Garden.** Fix N findings in one area per pull request, with only the fixes in the diff, and enable the rule for an area once its count reaches 0. The `ratchet-anti-slop-rule` skill runs this loop for an agent, and `design-control-loop` can put it on a schedule.
 
 ## What the rules catch
 
@@ -549,4 +576,4 @@ It exits 0 when nothing is weakened, 1 when something is, and 2 when the compari
 
 ## License
 
-MIT. `src/vendor/eslint-stylistic/` is vendored from [ESLint Stylistic](src/vendor/eslint-stylistic/UPSTREAM.md) under its MIT license. The `landmines` testing rules are the MIT-licensed [`@interfere/landmines`](https://github.com/interfere-inc/landmines) npm package, the `effect` runtime rules are the MIT-licensed [`oxlint-plugin-effect`](https://github.com/cevr/effect-oxlint) npm package, the `enfect` rules are the MIT-licensed [`@enfect/oxlint`](https://github.com/mpsuesser/enfect) npm package, and the `ai-guard` rules and `ai-guard integrity` are the MIT-licensed [`eslint-plugin-ai-guard`](https://github.com/ai-guard-dev/eslint-plugin-ai-guard) npm package; all four are used as dependencies. [`src/effect/rules/no-unbounded-retry.ts`](src/effect/rules/no-unbounded-retry.ts) is ported from cevr/effect-oxlint's `noUnboundedRetry` under its MIT license, [`src/effect/rules/throw-in-effect-gen.ts`](src/effect/rules/throw-in-effect-gen.ts) from mpsuesser/enfect's `throw-in-effect-gen` and [`src/effect/rules/stream-large-files.ts`](src/effect/rules/stream-large-files.ts) from enfect's `stream-large-files` pattern under its MIT license, and [`src/rules/no-dev-env-branch.ts`](src/rules/no-dev-env-branch.ts) from eslint-plugin-ai-guard's `no-test-env-branch` under its MIT license.
+MIT. `src/vendor/eslint-stylistic/` is vendored from [ESLint Stylistic](src/vendor/eslint-stylistic/UPSTREAM.md) under its MIT license. The `landmines` testing rules are the MIT-licensed [`@interfere/landmines`](https://github.com/interfere-inc/landmines) npm package, the `effect` runtime rules are the MIT-licensed [`oxlint-plugin-effect`](https://github.com/cevr/effect-oxlint) npm package, the `enfect` rules are the MIT-licensed [`@enfect/oxlint`](https://github.com/mpsuesser/enfect) npm package, and the `ai-guard` rules and `ai-guard integrity` are the MIT-licensed [`eslint-plugin-ai-guard`](https://github.com/ai-guard-dev/eslint-plugin-ai-guard) npm package; all four are used as dependencies. [`src/effect/rules/no-unbounded-retry.ts`](src/effect/rules/no-unbounded-retry.ts) is ported from cevr/effect-oxlint's `noUnboundedRetry` under its MIT license, [`src/effect/rules/throw-in-effect-gen.ts`](src/effect/rules/throw-in-effect-gen.ts) from mpsuesser/enfect's `throw-in-effect-gen` and [`src/effect/rules/stream-large-files.ts`](src/effect/rules/stream-large-files.ts) from enfect's `stream-large-files` pattern under its MIT license, and [`src/rules/no-dev-env-branch.ts`](src/rules/no-dev-env-branch.ts) from eslint-plugin-ai-guard's `no-test-env-branch` under its MIT license. [`skills/design-control-loop/`](skills/design-control-loop/UPSTREAM.md) is vendored from humanlayer/skills under its MIT license, kept in that directory's `LICENSE`.

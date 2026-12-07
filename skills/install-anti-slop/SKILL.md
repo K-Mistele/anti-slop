@@ -355,7 +355,7 @@ Complete when the operation and target path are established and pre-existing wor
 
    Complete when hooks are installed with the user's explicit yes, or skipped and reported.
 
-7. Run the repository's lint command and typecheck. When tsrs is installed, the typecheck is the lint's `--type-check` or `effect-tsgo tsrs --noEmit`, not `tsc`. For Vite+, run the repository's full `vp check` command after adding both lint and format ignores. If findings appear in owned project source, report them and fix them only when the user asked for migration/cleanup. Do not suppress rules, weaken rule severity, add unsafe casts, or mechanically launder types to make lint pass.
+7. Run the repository's lint command and typecheck. When tsrs is installed, the typecheck is the lint's `--type-check` or `effect-tsgo tsrs --noEmit`, not `tsc`. For Vite+, run the repository's full `vp check` command after adding both lint and format ignores. If findings appear in owned project source, report them and fix them only when the user asked for migration/cleanup. For a rule with too many findings to fix at once, offer the `ratchet-anti-slop-rule` skill from the same repository (`npx skills add K-Mistele/anti-slop --skill ratchet-anti-slop-rule`), which rolls it in one area at a time. Do not suppress rules, weaken rule severity, add unsafe casts, or mechanically launder types to make lint pass.
 
    When cleanup is authorized, apply `require-readable-spacing` with lint autofix, then run the repository's formatter and lint again. Confirm a second fix/format pass leaves files unchanged. Keep whitespace fixes separate from semantic edits, preserve documentation attachment and overload groups, and do not enable an entire competing formatting preset.
 
