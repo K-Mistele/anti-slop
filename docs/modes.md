@@ -11,7 +11,8 @@ using Oxlint's normal rule syntax:
 
 - `"all"` (the default, and what a bare severity means) checks every line.
 - `"changed"` reports only findings on lines changed on the branch. On a deterministic rule this is
-  a ratchet: new code must pass, and old violations stay until someone edits those lines. On a Jev
+  a ratchet: new code must pass, and old violations stay until someone edits those lines (see
+  [Ratcheting a rule in](./ratchet.md) for rolling a rule out area by area). On a Jev
   rule it also saves money: matches on unchanged lines are never sent.
 
 Nothing switches a rule's mode implicitly. Jev rules check whole files too unless they say
