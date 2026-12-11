@@ -4,8 +4,8 @@ export type FunctionParameter = ESTree.ParamPattern;
 
 /** Return whether a type is or contains TypeScript's absorbing unknown top type. */
 export function containsUnknownType(type: ESTree.TSType): boolean {
-	if (type.type === "TSUnknownKeyword") return true;
-	if (type.type === "TSParenthesizedType") return containsUnknownType(type.typeAnnotation);
+	if (type.type === "TSUnknownKeyword") { return true; }
+	if (type.type === "TSParenthesizedType") { return containsUnknownType(type.typeAnnotation); }
 	return type.type === "TSUnionType" && type.types.some(containsUnknownType);
 }
 
@@ -39,7 +39,7 @@ export function functionParameterBindingName(
 	if (parameter.type === "RestElement") {
 		return functionParameterBindingName(parameter.argument, sourceCode);
 	}
-	if (parameter.type === "Identifier") return parameter.name;
+	if (parameter.type === "Identifier") { return parameter.name; }
 
 	const sourceText = sourceCode.getText(parameter);
 	const annotationStart = parameter.typeAnnotation?.start;

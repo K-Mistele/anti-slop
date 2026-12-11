@@ -86,16 +86,16 @@ async function judgeChunk(
   const pending: DiffRule[] = [];
   for (const rule of rules) {
     const cached = readCachedAnswer(cacheDir, cacheKey(backend, rule, input), rule.id);
-    if (cached === undefined) pending.push(rule);
-    else answers.push(cached);
+    if (cached === undefined) { pending.push(rule); }
+    else { answers.push(cached); }
   }
   const cached = answers.length;
-  if (pending.length === 0) return { answers, cached, requested: false };
+  if (pending.length === 0) { return { answers, cached, requested: false }; }
   try {
     const fresh = await backend.ask(pending, input);
     for (const [index, answer] of fresh.entries()) {
       const rule = pending[index];
-      if (rule === undefined) continue;
+      if (rule === undefined) { continue; }
       try {
         writeCachedAnswer(cacheDir, cacheKey(backend, rule, input), answer);
       } catch (error) {
@@ -126,7 +126,7 @@ async function mapLimited<T, R>(items: ReadonlyArray<T>, limit: number, task: (i
 /** A rule's answer for the whole change: its strongest answer across chunks. */
 function findingFor(rule: DiffRule, answers: ReadonlyArray<RuleAnswer>): Finding | undefined {
   const mine = answers.filter((answer) => answer.id === rule.id);
-  if (mine.length === 0) return undefined;
+  if (mine.length === 0) { return undefined; }
   const strongest = mine.reduce((best, answer) => (answer.probability > best.probability ? answer : best));
   const firing = mine.filter((answer) => answer.probability >= rule.cutoff);
   const files = [...new Set(firing.flatMap((answer) => answer.files ?? []))];
@@ -144,8 +144,8 @@ function findingFor(rule: DiffRule, answers: ReadonlyArray<RuleAnswer>): Finding
 
 function describeBase(change: ChangeSet): string {
   const commit = change.baseCommit === undefined ? "" : ` (${change.baseCommit.slice(0, 7)})`;
-  if (change.mode === "staged") return "staged changes";
-  if (change.mode === "working") return "uncommitted changes";
+  if (change.mode === "staged") { return "staged changes"; }
+  if (change.mode === "working") { return "uncommitted changes"; }
   return `${change.baseLabel}${commit}`;
 }
 
@@ -160,8 +160,8 @@ function formatHuman(report: Report, change: ChangeSet): string {
     lines.push("");
     lines.push(`${finding.severity}  ${finding.id}  ${finding.probability.toFixed(2)} >= ${finding.cutoff.toFixed(2)}`);
     lines.push(`  ${finding.message}`);
-    if (finding.evidence !== undefined) lines.push(`  evidence: ${finding.evidence}`);
-    if (finding.files !== undefined) lines.push(`  files: ${finding.files.join(", ")}`);
+    if (finding.evidence !== undefined) { lines.push(`  evidence: ${finding.evidence}`); }
+    if (finding.files !== undefined) { lines.push(`  files: ${finding.files.join(", ")}`); }
   }
   const fired = report.findings.filter((item) => item.fired);
   const errors = fired.filter((item) => item.severity === "error").length;
@@ -174,7 +174,7 @@ export async function runDiffRules(options: RunOptions): Promise<RunResult> {
   let stderr = "";
   const warned = new Set<string>();
   const warn = (message: string): void => {
-    if (warned.has(message)) return;
+    if (warned.has(message)) { return; }
     warned.add(message);
     stderr += `${PREFIX} ${message}\n`;
   };
@@ -199,7 +199,7 @@ export async function runDiffRules(options: RunOptions): Promise<RunResult> {
     warn(errorMessage(error));
     return finish(2, undefined, "");
   }
-  for (const note of change.notes) warn(note);
+  for (const note of change.notes) { warn(note); }
   const failOnBackend = options.fail || (isCI(options.env) && config.ci === "fail");
   const baseReport = {
     base: change.baseLabel,
@@ -246,7 +246,7 @@ export async function runDiffRules(options: RunOptions): Promise<RunResult> {
 
   const answers = outcomes.flatMap((outcome) => outcome.answers);
   const errors = outcomes.flatMap((outcome) => (outcome.error === undefined ? [] : [outcome.error]));
-  for (const error of errors) warn(error);
+  for (const error of errors) { warn(error); }
   const findings = config.rules.flatMap((rule) => {
     const finding = findingFor(rule, answers);
     return finding === undefined ? [] : [finding];

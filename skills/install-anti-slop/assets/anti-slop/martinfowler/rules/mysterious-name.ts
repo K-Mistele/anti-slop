@@ -49,12 +49,12 @@ const defaultAllowNames = ["fetch", "layer", "lookup", "make", "of"];
 /** `Effect.fn("x")(function* () {})`, `Effect.fn(function* () {})`, or a plain function. */
 function isFunctionValue(init: ESTree.Expression): boolean {
 	const value = unwrap(init);
-	if (isFunctionNode(value)) return true;
-	if (value.type !== "CallExpression") return false;
+	if (isFunctionNode(value)) { return true; }
+	if (value.type !== "CallExpression") { return false; }
 	const hasFunctionArgument = value.arguments.some(
 		(argument) => argument.type !== "SpreadElement" && isFunctionNode(unwrap(argument)),
 	);
-	if (!hasFunctionArgument) return false;
+	if (!hasFunctionArgument) { return false; }
 	const callee = unwrap(value.callee);
 	const constructor = callee.type === "CallExpression" ? unwrap(callee.callee) : callee;
 	return (
@@ -70,10 +70,10 @@ function aliasedFunctionName(
 	init: ESTree.Expression,
 ): string | undefined {
 	const value = unwrap(init);
-	if (value.type !== "Identifier") return undefined;
+	if (value.type !== "Identifier") { return undefined; }
 	const variable = resolveVariable(sourceCode, value);
 	const definition = variable?.defs[0];
-	if (definition === undefined) return undefined;
+	if (definition === undefined) { return undefined; }
 	const declared = definition.node;
 	// A parameter's definition node is its function, so check the definition kind first.
 	if (definition.type === "FunctionName" && declared.type === "FunctionDeclaration") {
@@ -135,10 +135,10 @@ export const mysteriousNameRule = defineRule({
 		let checkAliases = true;
 
 		const isGeneric = (name: string): boolean => {
-			if (allowNames.has(name)) return false;
-			if (verbs.has(name)) return true;
+			if (allowNames.has(name)) { return false; }
+			if (verbs.has(name)) { return true; }
 			return vagueNouns.some((noun) => {
-				if (!name.endsWith(noun)) return false;
+				if (!name.endsWith(noun)) { return false; }
 				return verbs.has(name.slice(0, name.length - noun.length));
 			});
 		};
@@ -155,20 +155,20 @@ export const mysteriousNameRule = defineRule({
 
 		const checkDeclaration = (declaration: ESTree.Node) => {
 			if (declaration.type === "FunctionDeclaration") {
-				if (declaration.id !== null && declaration.id !== undefined) checkFunctionName(declaration.id);
+				if (declaration.id !== null && declaration.id !== undefined) { checkFunctionName(declaration.id); }
 				return;
 			}
-			if (declaration.type !== "VariableDeclaration") return;
+			if (declaration.type !== "VariableDeclaration") { return; }
 			for (const declarator of declaration.declarations) {
-				if (declarator.id.type !== "Identifier") continue;
-				if (declarator.init === null || declarator.init === undefined) continue;
-				if (isFunctionValue(declarator.init)) checkFunctionName(declarator.id);
+				if (declarator.id.type !== "Identifier") { continue; }
+				if (declarator.init === null || declarator.init === undefined) { continue; }
+				if (isFunctionValue(declarator.init)) { checkFunctionName(declarator.id); }
 			}
 		};
 
 		return {
 			before() {
-				if (isIgnoredTestFile(context)) return false;
+				if (isIgnoredTestFile(context)) { return false; }
 				verbs = new Set(stringListOption(context.options, "verbs", defaultVerbs));
 				vagueNouns = stringListOption(context.options, "vagueNouns", defaultVagueNouns);
 				allowNames = new Set(stringListOption(context.options, "allowNames", defaultAllowNames));
@@ -178,12 +178,12 @@ export const mysteriousNameRule = defineRule({
 			// Aliases are checked in every scope: a local `const executeMutation = refreshAuthentication`
 			// hides behavior as much as a top-level one.
 			VariableDeclarator(declarator) {
-				if (!checkAliases) return;
-				if (declarator.parent.type !== "VariableDeclaration" || declarator.parent.kind !== "const") return;
-				if (declarator.id.type !== "Identifier") return;
-				if (declarator.init === null || declarator.init === undefined) return;
+				if (!checkAliases) { return; }
+				if (declarator.parent.type !== "VariableDeclaration" || declarator.parent.kind !== "const") { return; }
+				if (declarator.id.type !== "Identifier") { return; }
+				if (declarator.init === null || declarator.init === undefined) { return; }
 				const target = aliasedFunctionName(context.sourceCode, declarator.init);
-				if (target === undefined || target === declarator.id.name) return;
+				if (target === undefined || target === declarator.id.name) { return; }
 				context.report({
 					node: declarator.id,
 					messageId: "alias",

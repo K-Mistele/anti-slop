@@ -5,7 +5,7 @@ export function resolveIdentifier(sourceCode: SourceCode, identifier: ESTree.Nod
 	let scope: Scope | null = sourceCode.getScope(identifier);
 	while (scope !== null) {
 		const variable = scope.set.get(identifier.name);
-		if (variable !== undefined) return variable;
+		if (variable !== undefined) { return variable; }
 		scope = scope.upper;
 	}
 	return null;
@@ -29,7 +29,7 @@ const moduleBarrels: ReadonlySet<string> = new Set(["effect", "effect/http"]);
 
 /** The module a namespace import of `source` binds: `effect/Schedule` or `effect/http/HttpClient`. */
 function namespaceModule(source: string): string {
-	if (source.startsWith("effect/http/")) return source.slice("effect/http/".length);
+	if (source.startsWith("effect/http/")) { return source.slice("effect/http/".length); }
 	return source.startsWith("effect/") ? source.slice("effect/".length) : "";
 }
 
@@ -54,18 +54,18 @@ export function collectEffectModuleNames(program: ESTree.Program): EffectModuleN
 	};
 
 	for (const statement of program.body) {
-		if (statement.type !== "ImportDeclaration") continue;
+		if (statement.type !== "ImportDeclaration") { continue; }
 		const source = statement.source.value;
 		if (moduleBarrels.has(source)) {
 			for (const specifier of statement.specifiers) {
-				if (specifier.type !== "ImportSpecifier") continue;
+				if (specifier.type !== "ImportSpecifier") { continue; }
 				const name = importedName(specifier);
-				if (isEffectModule(name)) add(name, specifier.local.name);
+				if (isEffectModule(name)) { add(name, specifier.local.name); }
 			}
 			continue;
 		}
 		const module = namespaceModule(source);
-		if (!isEffectModule(module)) continue;
+		if (!isEffectModule(module)) { continue; }
 		for (const specifier of statement.specifiers) {
 			if (specifier.type === "ImportNamespaceSpecifier" || specifier.type === "ImportDefaultSpecifier") {
 				add(module, specifier.local.name);
@@ -114,7 +114,7 @@ export function moduleMemberName(
 	names: EffectModuleNames,
 	module: EffectModule,
 ): string | null {
-	if (node === null || node === undefined) return null;
+	if (node === null || node === undefined) { return null; }
 	const expression = node.type === "TSInstantiationExpression" ? node.expression : node;
 	if (
 		expression.type !== "MemberExpression" ||
@@ -146,9 +146,9 @@ export interface ServiceClass {
 
 /** Read a Context.Service class declaration, or null when the class is not one. */
 export function serviceClass(node: ESTree.Class, names: EffectModuleNames): ServiceClass | null {
-	if (node.superClass === null) return null;
+	if (node.superClass === null) { return null; }
 	const superClass = unwrapExpression(node.superClass);
-	if (superClass.type !== "CallExpression") return null;
+	if (superClass.type !== "CallExpression") { return null; }
 	const factory = unwrapExpression(superClass.callee);
 	if (factory.type !== "CallExpression" || moduleMemberName(unwrapExpression(factory.callee), names, "Context") !== "Service") {
 		return null;
@@ -169,7 +169,7 @@ export function serviceClass(node: ESTree.Class, names: EffectModuleNames): Serv
 export function enclosingClass(node: ESTree.Node): ESTree.Class | null {
 	let current: ESTree.Node | null = node.parent;
 	while (current !== null) {
-		if (current.type === "ClassBody") return current.parent.type === "ClassDeclaration" || current.parent.type === "ClassExpression" ? current.parent : null;
+		if (current.type === "ClassBody") { return current.parent.type === "ClassDeclaration" || current.parent.type === "ClassExpression" ? current.parent : null; }
 		current = current.parent;
 	}
 	return null;
@@ -177,15 +177,15 @@ export function enclosingClass(node: ESTree.Node): ESTree.Class | null {
 
 /** Whether `node` names the service class: `this` inside its static members, or its class name. */
 function isClassReference(node: ESTree.Node | null | undefined, service: ServiceClass): boolean {
-	if (node === null || node === undefined) return false;
+	if (node === null || node === undefined) { return false; }
 	const expression = unwrapNode(node);
-	if (expression.type === "ThisExpression") return true;
+	if (expression.type === "ThisExpression") { return true; }
 	return expression.type === "Identifier" && service.name !== null && expression.name === service.name;
 }
 
 /** The member name when `node` is `this.<member>` or `<ClassName>.<member>`, else null. */
 export function classMemberName(node: ESTree.Node | null | undefined, service: ServiceClass): string | null {
-	if (node === null || node === undefined) return null;
+	if (node === null || node === undefined) { return null; }
 	const expression = unwrapNode(node);
 	if (
 		expression.type !== "MemberExpression" ||
@@ -200,15 +200,15 @@ export function classMemberName(node: ESTree.Node | null | undefined, service: S
 
 /** The name of a non-computed property key, or null. */
 export function keyName(key: ESTree.Node): string | null {
-	if (key.type === "Identifier" || key.type === "PrivateIdentifier") return key.name;
-	if (key.type === "Literal" && typeof key.value === "string") return key.value;
+	if (key.type === "Identifier" || key.type === "PrivateIdentifier") { return key.name; }
+	if (key.type === "Literal" && typeof key.value === "string") { return key.value; }
 	return null;
 }
 
 /** The `name` property of an object expression, or null. */
 function objectProperty(object: ESTree.ObjectExpression, name: string): ESTree.ObjectProperty | ESTree.ObjectMethodProperty | null {
 	for (const property of object.properties) {
-		if (property.type === "Property" && !property.computed && keyName(property.key) === name) return property;
+		if (property.type === "Property" && !property.computed && keyName(property.key) === name) { return property; }
 	}
 	return null;
 }
@@ -225,9 +225,9 @@ export interface StaticMember {
 export function staticMembers(node: ESTree.Class): readonly StaticMember[] {
 	const members: StaticMember[] = [];
 	for (const element of node.body.body) {
-		if ((element.type !== "PropertyDefinition" && element.type !== "MethodDefinition") || !element.static || element.computed) continue;
+		if ((element.type !== "PropertyDefinition" && element.type !== "MethodDefinition") || !element.static || element.computed) { continue; }
 		const name = keyName(element.key);
-		if (name === null) continue;
+		if (name === null) { continue; }
 		members.push({ name, node: element, value: element.value });
 	}
 	return members;
@@ -237,9 +237,9 @@ export function staticMembers(node: ESTree.Class): readonly StaticMember[] {
 export function serviceMakes(service: ServiceClass): readonly ESTree.Expression[] {
 	const makes: ESTree.Expression[] = [];
 	const optionsMake = service.options === null ? null : objectProperty(service.options, "make");
-	if (optionsMake !== null) makes.push(optionsMake.value);
+	if (optionsMake !== null) { makes.push(optionsMake.value); }
 	for (const member of staticMembers(service.node)) {
-		if (member.name === "make" && member.value !== null) makes.push(member.value);
+		if (member.name === "make" && member.value !== null) { makes.push(member.value); }
 	}
 	return makes;
 }
@@ -256,12 +256,12 @@ const isNode = (value: unknown): value is ESTree.Node =>
 
 /** Visit every descendant of `node`. Return false from `visit` to skip a node's children. */
 export function walk(node: ESTree.Node, visit: (node: ESTree.Node) => boolean): void {
-	if (!visit(node)) return;
+	if (!visit(node)) { return; }
 	for (const [key, value] of Object.entries(node)) {
-		if (skippedKeys.has(key)) continue;
+		if (skippedKeys.has(key)) { continue; }
 		if (Array.isArray(value)) {
 			for (const item of value) {
-				if (isNode(item)) walk(item, visit);
+				if (isNode(item)) { walk(item, visit); }
 			}
 		} else if (isNode(value)) {
 			walk(value, visit);
@@ -273,8 +273,8 @@ export function walk(node: ESTree.Node, visit: (node: ESTree.Node) => boolean): 
 export function contains(node: ESTree.Node, predicate: (node: ESTree.Node) => boolean): boolean {
 	let found = false;
 	walk(node, (current) => {
-		if (found) return false;
-		if (predicate(current)) found = true;
+		if (found) { return false; }
+		if (predicate(current)) { found = true; }
 		return !found;
 	});
 	return found;
@@ -293,8 +293,8 @@ export const isFunction = (node: ESTree.Node | null | undefined): node is Functi
 export function ownReturns(body: ESTree.Node): readonly ESTree.ReturnStatement[] {
 	const returns: ESTree.ReturnStatement[] = [];
 	walk(body, (node) => {
-		if (node !== body && isFunction(node)) return false;
-		if (node.type === "ReturnStatement") returns.push(node);
+		if (node !== body && isFunction(node)) { return false; }
+		if (node.type === "ReturnStatement") { returns.push(node); }
 		return true;
 	});
 	return returns;
@@ -302,8 +302,8 @@ export function ownReturns(body: ESTree.Node): readonly ESTree.ReturnStatement[]
 
 /** The expressions a function produces: its expression body or the arguments of its own returns. */
 export function returnedExpressions(fn: FunctionNode): readonly ESTree.Expression[] {
-	if (fn.body === null) return [];
-	if (fn.body.type !== "BlockStatement") return [fn.body];
+	if (fn.body === null) { return []; }
+	if (fn.body.type !== "BlockStatement") { return [fn.body]; }
 	return ownReturns(fn.body).flatMap((statement) => (statement.argument === null ? [] : [statement.argument]));
 }
 
@@ -315,7 +315,7 @@ const isPipeMember = (node: ESTree.Node): node is ESTree.MemberExpression =>
 
 /** For `x.pipe(...)`, the receiver `x`; otherwise null. */
 export function pipeReceiver(node: ESTree.Node): ESTree.Expression | null {
-	if (node.type !== "CallExpression") return null;
+	if (node.type !== "CallExpression") { return null; }
 	const callee = unwrapExpression(node.callee);
 	return isPipeMember(callee) ? unwrapExpression(callee.object) : null;
 }
@@ -326,14 +326,14 @@ export function pipeReceiver(node: ESTree.Node): ESTree.Expression | null {
  */
 export function precedingSteps(call: ESTree.Node): readonly ESTree.Node[] {
 	const parent = call.parent;
-	if (parent?.type !== "CallExpression") return [];
+	if (parent?.type !== "CallExpression") { return []; }
 	const index = parent.arguments.findIndex((argument) => argument === call);
-	if (index < 0) return [];
+	if (index < 0) { return []; }
 	const steps: ESTree.Node[] = [];
 	let receiver = pipeReceiver(parent);
 	while (receiver !== null) {
 		steps.push(receiver);
-		if (receiver.type === "CallExpression") steps.push(...receiver.arguments);
+		if (receiver.type === "CallExpression") { steps.push(...receiver.arguments); }
 		receiver = pipeReceiver(receiver);
 	}
 	steps.push(...parent.arguments.slice(0, index));
@@ -346,17 +346,17 @@ export function resolveInitializer(
 	identifier: ESTree.Node & { readonly name: string },
 ): ESTree.Expression | ESTree.Function | null {
 	const variable = resolveIdentifier(sourceCode, identifier);
-	if (variable === null || variable.defs.length !== 1) return null;
+	if (variable === null || variable.defs.length !== 1) { return null; }
 	const [definition] = variable.defs;
-	if (definition === undefined) return null;
-	if (definition.type === "FunctionName" && definition.node.type === "FunctionDeclaration") return definition.node;
-	if (definition.type !== "Variable" || definition.node.type !== "VariableDeclarator") return null;
+	if (definition === undefined) { return null; }
+	if (definition.type === "FunctionName" && definition.node.type === "FunctionDeclaration") { return definition.node; }
+	if (definition.type !== "Variable" || definition.node.type !== "VariableDeclarator") { return null; }
 	return definition.node.init ?? null;
 }
 
 /** The generator passed to `Effect.gen(...)`, or null when `node` is not such a call. */
 export function genFunction(node: ESTree.Node, names: EffectModuleNames): ESTree.Function | null {
-	if (moduleCallName(node, names, "Effect") !== "gen" || node.type !== "CallExpression") return null;
+	if (moduleCallName(node, names, "Effect") !== "gen" || node.type !== "CallExpression") { return null; }
 	const body = node.arguments.at(-1);
 	return body?.type === "FunctionExpression" ? body : null;
 }
@@ -369,7 +369,7 @@ export function makeGenerator(make: ESTree.Expression, names: EffectModuleNames)
 	let expression = unwrapExpression(make);
 	if (expression.type === "ArrowFunctionExpression" || expression.type === "FunctionExpression") {
 		const [returned] = returnedExpressions(expression);
-		if (returned === undefined) return null;
+		if (returned === undefined) { return null; }
 		expression = unwrapExpression(returned);
 	}
 	let receiver = pipeReceiver(expression);

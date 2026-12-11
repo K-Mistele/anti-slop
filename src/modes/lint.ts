@@ -21,7 +21,7 @@
 // It uses only Node built-ins and erasable type syntax, so Node runs it directly with the same
 // type stripping oxlint already needs to load these TypeScript plugins.
 
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/process-env -- a standalone CLI outside any Effect runtime, so Effect's platform services and logger do not apply
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/process-env -- a standalone CLI outside any Effect runtime, so Effect's platform services and logger do not apply
 
 import { spawnSync } from "node:child_process";
 import { statSync } from "node:fs";
@@ -54,8 +54,8 @@ function stagedFiles(): string[] {
 		encoding: "utf8",
 		maxBuffer: 64 * 1024 * 1024,
 	});
-	if (result.error !== undefined) throw result.error;
-	if (result.status !== 0) throw new Error(`git diff --cached failed: ${result.stderr.trim()}`);
+	if (result.error !== undefined) { throw result.error; }
+	if (result.status !== 0) { throw new Error(`git diff --cached failed: ${result.stderr.trim()}`); }
 	return result.stdout
 		.split("\0")
 		.filter((path) => LINTABLE.has(extname(path)) && isFile(path))
@@ -65,8 +65,8 @@ function stagedFiles(): string[] {
 function stageEnv(stage: Stage): NodeJS.ProcessEnv {
 	const env = { ...process.env };
 	const base = env.ANTI_SLOP_BASE?.trim() ?? "";
-	if (base !== "" && (env.JEV_CHANGED_BASE?.trim() ?? "") === "") env.JEV_CHANGED_BASE = base;
-	if (stage === "commit") for (const name of JEV_CREDENTIALS) delete env[name];
+	if (base !== "" && (env.JEV_CHANGED_BASE?.trim() ?? "") === "") { env.JEV_CHANGED_BASE = base; }
+	if (stage === "commit") { for (const name of JEV_CREDENTIALS) { delete env[name]; } }
 	if (stage === "full") {
 		env.ANTI_SLOP_MODE = "all";
 		env.JEV_MODE = "all";
@@ -87,7 +87,7 @@ function run(stage: Stage, command: ReadonlyArray<string>): number {
 		// npm and pnpm install `.cmd` shims on Windows, which spawn can only start through a shell.
 		shell: process.platform === "win32",
 	});
-	if (result.error !== undefined) throw result.error;
+	if (result.error !== undefined) { throw result.error; }
 	return result.status ?? 1;
 }
 

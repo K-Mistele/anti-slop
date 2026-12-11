@@ -17,7 +17,7 @@ export type { FunctionNode };
 
 function optionValue(options: Readonly<Options> | undefined, key: string): JsonValue | undefined {
 	const first = options?.[0];
-	if (typeof first !== "object" || first === null || Array.isArray(first)) return undefined;
+	if (typeof first !== "object" || first === null || Array.isArray(first)) { return undefined; }
 	return first[key];
 }
 
@@ -45,7 +45,7 @@ export function stringListOption(
 	fallback: ReadonlyArray<string>,
 ): ReadonlyArray<string> {
 	const value = optionValue(options, key);
-	if (!Array.isArray(value)) return fallback;
+	if (!Array.isArray(value)) { return fallback; }
 	return value.filter((item): item is string => typeof item === "string");
 }
 
@@ -110,9 +110,9 @@ function isNode(value: unknown): value is ESTree.Node {
 export function childNodes(node: ESTree.Node): ReadonlyArray<ESTree.Node> {
 	const children: Array<ESTree.Node> = [];
 	for (const [key, value] of Object.entries(node)) {
-		if (key === "parent") continue;
+		if (key === "parent") { continue; }
 		if (Array.isArray(value)) {
-			for (const item of value) if (isNode(item)) children.push(item);
+			for (const item of value) { if (isNode(item)) { children.push(item); } }
 		} else if (isNode(value)) {
 			children.push(value);
 		}
@@ -136,7 +136,7 @@ export function resolveVariable(
 	let scope: Scope | null = sourceCode.getScope(identifier);
 	while (scope !== null) {
 		const variable = scope.set.get(identifier.name);
-		if (variable !== undefined) return variable;
+		if (variable !== undefined) { return variable; }
 		scope = scope.upper;
 	}
 	return null;
@@ -144,9 +144,9 @@ export function resolveVariable(
 
 function labelArgument(call: ESTree.CallExpression): ESTree.Node | undefined {
 	const first = call.arguments[0];
-	if (first === undefined) return undefined;
-	if (first.type === "Literal" && typeof first.value === "string") return first;
-	if (first.type === "TemplateLiteral" && first.expressions.length === 0) return first;
+	if (first === undefined) { return undefined; }
+	if (first.type === "Literal" && typeof first.value === "string") { return first; }
+	if (first.type === "TemplateLiteral" && first.expressions.length === 0) { return first; }
 	return undefined;
 }
 
@@ -161,8 +161,8 @@ function isEffectConstructor(callee: ESTree.Expression): boolean {
 
 /** The binding, key, or assignment target that names `holder`, the expression `parent` holds. */
 function holderNameNode(holder: ESTree.Node, parent: ESTree.Node | null): ESTree.Node | undefined {
-	if (parent === null) return undefined;
-	if (parent.type === "VariableDeclarator") return parent.id.type === "Identifier" ? parent.id : undefined;
+	if (parent === null) { return undefined; }
+	if (parent.type === "VariableDeclarator") { return parent.id.type === "Identifier" ? parent.id : undefined; }
 	if (
 		parent.type === "MethodDefinition" ||
 		parent.type === "Property" ||
@@ -170,7 +170,7 @@ function holderNameNode(holder: ESTree.Node, parent: ESTree.Node | null): ESTree
 	) {
 		return parent.key;
 	}
-	if (parent.type === "AssignmentExpression" && parent.right === holder) return parent.left;
+	if (parent.type === "AssignmentExpression" && parent.right === holder) { return parent.left; }
 	return undefined;
 }
 
@@ -189,11 +189,11 @@ export function functionNameNode(node: FunctionNode): ESTree.Node | undefined {
 		holder = parent;
 		parent = parent.parent;
 	}
-	if (parent.type !== "CallExpression" || parent.callee === holder) return holderNameNode(holder, parent);
+	if (parent.type !== "CallExpression" || parent.callee === holder) { return holderNameNode(holder, parent); }
 	const callee = unwrap(parent.callee);
 	if (callee.type === "CallExpression") {
 		const label = labelArgument(callee);
-		if (label !== undefined) return label;
+		if (label !== undefined) { return label; }
 	}
 	if (!isEffectConstructor(callee.type === "CallExpression" ? unwrap(callee.callee) : callee)) {
 		return undefined;
@@ -222,11 +222,11 @@ function isComputedKey(name: ESTree.Node): boolean {
 /** Name a function from its own id or the binding, key, or `Effect.fn("name")` that holds it. */
 export function functionName(node: FunctionNode, sourceCode: SourceCode): string | undefined {
 	const name = functionNameNode(node);
-	if (name === undefined || isComputedKey(name)) return undefined;
-	if (name.type === "Identifier") return name.name;
-	if (name.type === "PrivateIdentifier") return `#${name.name}`;
-	if (name.type === "Literal") return typeof name.value === "string" ? name.value : undefined;
-	if (name.type === "TemplateLiteral") return name.quasis[0]?.value.cooked ?? undefined;
+	if (name === undefined || isComputedKey(name)) { return undefined; }
+	if (name.type === "Identifier") { return name.name; }
+	if (name.type === "PrivateIdentifier") { return `#${name.name}`; }
+	if (name.type === "Literal") { return typeof name.value === "string" ? name.value : undefined; }
+	if (name.type === "TemplateLiteral") { return name.quasis[0]?.value.cooked ?? undefined; }
 	return sourceCode.getText(name);
 }
 

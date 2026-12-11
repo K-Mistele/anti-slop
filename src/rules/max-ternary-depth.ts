@@ -17,7 +17,7 @@ function unwrapExpression(node: ESTree.Expression): ESTree.Expression {
 
 function ternaryDepth(node: ESTree.Expression): number {
   const expression = unwrapExpression(node);
-  if (expression.type !== "ConditionalExpression") return 0;
+  if (expression.type !== "ConditionalExpression") { return 0; }
   return (
     1 +
     Math.max(
@@ -65,7 +65,7 @@ export const maxTernaryDepthRule = defineRule({
   createOnce(context) {
     return {
       ConditionalExpression(node) {
-        if (isNestedTernary(node)) return;
+        if (isNestedTernary(node)) { return; }
         const option = context.options?.[0];
         const maxDepth =
           typeof option === "object" &&

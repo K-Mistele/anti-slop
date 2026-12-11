@@ -10,7 +10,12 @@ if (noConditionalSpreadRule.meta?.fixable !== undefined) {
 }
 
 tester.run("anti-slop/no-conditional-spread", noConditionalSpreadRule, {
-  valid: ["const value = { ...base };", "const value = [...items];", "fn(...args);"],
+  valid: [
+    "const value = { ...base };",
+    "const value = [...items];",
+    "fn(...args);",
+    "const result = condition ? { value } : {};",
+  ],
   invalid: [
     { code: "const value = { ...(condition ? left : right) };", errors: [error] },
     { code: "const value = { ...(!condition ? undefined : fields) };", errors: [error] },
@@ -27,5 +32,8 @@ tester.run("anti-slop/no-conditional-spread", noConditionalSpreadRule, {
     },
     { code: "const element = <Component {...(condition && props)} />;", errors: [error] },
     { code: "const element = <Component {...(maybeProps ?? {})} />;", errors: [error] },
+    // Cases from dmmulroy/anti-slop's no-conditional-empty-object-spread, which this rule covers.
+    { code: "const result = { ...(value !== undefined ? { value } : {}) };", errors: [error] },
+    { code: "const result = { ...(condition ? {} : { value }) };", errors: [error] },
   ],
 });

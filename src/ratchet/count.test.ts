@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/prefer-schema-over-json -- tests a standalone CLI with Node built-ins, real oxlint runs, and its JSON report
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/prefer-schema-over-json -- tests a standalone CLI with Node built-ins, real oxlint runs, and its JSON report
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

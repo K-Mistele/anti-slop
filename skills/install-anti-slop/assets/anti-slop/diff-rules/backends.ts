@@ -73,7 +73,7 @@ const loadOpenAiCompatible = () => import("@ai-sdk/openai-compatible");
 
 /** One line per failure: the status code and provider message, without the SDK's request dump. */
 function describeAiError(error: unknown): string {
-  if (!hasMessage(error)) return String(error);
+  if (!hasMessage(error)) { return String(error); }
   // RetryError keeps every attempt's error; the last one has the status and provider message.
   const errors: ReadonlyArray<unknown> | undefined = isRecord(error) && Array.isArray(error.errors) ? error.errors : undefined;
   const last = errors?.at(-1);
@@ -166,7 +166,7 @@ export function extractJsonObject(text: string): unknown {
   } catch {
     const start = candidate.indexOf("{");
     const end = candidate.lastIndexOf("}");
-    if (start === -1 || end <= start) throw new Error(`judge reply has no JSON object: ${trimmed.slice(0, 200)}`);
+    if (start === -1 || end <= start) { throw new Error(`judge reply has no JSON object: ${trimmed.slice(0, 200)}`); }
     try {
       return JSON.parse(candidate.slice(start, end + 1));
     } catch (error) {
@@ -181,16 +181,16 @@ export function parseJudgeAnswers(json: unknown, rules: ReadonlyArray<DiffRule>,
   if (isRecord(json) && !("rules" in json) && typeof json.result === "string") {
     return parseJudgeAnswers(extractJsonObject(json.result), rules, model);
   }
-  if (!isRecord(json) || !Array.isArray(json.rules)) throw new Error("judge reply has no rules list");
+  if (!isRecord(json) || !Array.isArray(json.rules)) { throw new Error("judge reply has no rules list"); }
   const byId = new Map<string, Record<string, unknown>>();
   for (const entry of json.rules) {
-    if (isRecord(entry) && typeof entry.id === "string") byId.set(entry.id, entry);
+    if (isRecord(entry) && typeof entry.id === "string") { byId.set(entry.id, entry); }
   }
   return rules.map((rule) => {
     const entry = byId.get(rule.id);
-    if (entry === undefined) throw new Error(`judge reply has no answer for "${rule.id}"`);
+    if (entry === undefined) { throw new Error(`judge reply has no answer for "${rule.id}"`); }
     const { violation, confidence, evidence, files } = entry;
-    if (typeof violation !== "boolean") throw new Error(`judge answer for "${rule.id}" has no boolean violation`);
+    if (typeof violation !== "boolean") { throw new Error(`judge answer for "${rule.id}" has no boolean violation`); }
     if (typeof confidence !== "number" || !(confidence >= 0 && confidence <= 1)) {
       throw new Error(`judge answer for "${rule.id}" has no confidence in [0, 1]`);
     }
@@ -327,8 +327,8 @@ function runCommand(command: string, stdin: string, timeoutMs: number): Promise<
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      if (code === 0) resolve(stdout);
-      else reject(new Error(`judge command exited with ${String(code)}: ${stderr.trim().slice(-500)}`));
+      if (code === 0) { resolve(stdout); }
+      else { reject(new Error(`judge command exited with ${String(code)}: ${stderr.trim().slice(-500)}`)); }
     });
     // A command that never reads stdin closes the pipe; its exit status still decides the result.
     child.stdin.on("error", () => {});
@@ -432,7 +432,7 @@ export function chooseBackend(
     if (judgeURL === undefined && !gateway) {
       return { ok: false, name, reason: "LLM_JUDGE_BASE_URL or AI_GATEWAY_API_KEY is not set" };
     }
-    if (judgeModel === undefined) return { ok: false, name, reason: "LLM_JUDGE_MODEL is not set" };
+    if (judgeModel === undefined) { return { ok: false, name, reason: "LLM_JUDGE_MODEL is not set" }; }
     const apiKey = envValue(env, "LLM_JUDGE_API_KEY");
     const target: JudgeTarget =
       judgeURL !== undefined

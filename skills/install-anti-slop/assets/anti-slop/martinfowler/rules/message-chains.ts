@@ -24,7 +24,7 @@ const defaultIgnoreRoots = [
 ];
 
 function propertyName(member: ESTree.MemberExpression): string | undefined {
-	if (member.computed) return undefined;
+	if (member.computed) { return undefined; }
 	return member.property.type === "Identifier" || member.property.type === "PrivateIdentifier"
 		? member.property.name
 		: undefined;
@@ -67,8 +67,8 @@ function measureChain(top: ESTree.Expression): Chain {
 		}
 		if (current.type === "CallExpression") {
 			const callee = unwrap(current.callee);
-			if (callee.type !== "MemberExpression") break;
-			if (propertyName(callee) === "pipe") hasPipe = true;
+			if (callee.type !== "MemberExpression") { break; }
+			if (propertyName(callee) === "pipe") { hasPipe = true; }
 			if (isGetterCall(current, callee)) {
 				current = callee;
 				continue;
@@ -88,12 +88,12 @@ function chainTop(node: ESTree.MemberExpression): ESTree.Expression | undefined 
 	let top: ESTree.Expression = node;
 	for (;;) {
 		const parent: ESTree.Node | null = top.parent;
-		if (parent === null) return top;
+		if (parent === null) { return top; }
 		if (isWrapper(parent) && parent.expression === top) {
 			top = parent;
 			continue;
 		}
-		if (parent.type === "MemberExpression" && parent.object === top) return undefined;
+		if (parent.type === "MemberExpression" && parent.object === top) { return undefined; }
 		if (parent.type === "CallExpression" && parent.callee === top) {
 			top = parent;
 			continue;
@@ -141,18 +141,18 @@ export const messageChainsRule = defineRule({
 			},
 			MemberExpression(node) {
 				const top = chainTop(node);
-				if (top === undefined) return;
+				if (top === undefined) { return; }
 				const maxDepth = numberOption(context.options, "maxDepth", defaultMaxDepth);
 				const chain = measureChain(top);
-				if (chain.depth <= maxDepth || chain.hasPipe) return;
+				if (chain.depth <= maxDepth || chain.hasPipe) { return; }
 				const root = chain.root;
-				if (root.type === "MetaProperty" || root.type === "Super") return;
+				if (root.type === "MetaProperty" || root.type === "Super") { return; }
 				if (root.type === "Identifier") {
 					const ignoreRoots = stringListOption(context.options, "ignoreRoots", defaultIgnoreRoots);
-					if (ignoreRoots.includes(root.name)) return;
+					if (ignoreRoots.includes(root.name)) { return; }
 					// Namespaces and classes (`Schema.Struct`, `Effect.Service`) are module paths, not objects.
 					const ignorePascalCase = booleanOption(context.options, "ignorePascalCaseRoots", true);
-					if (ignorePascalCase && /^[A-Z]/.test(root.name)) return;
+					if (ignorePascalCase && /^[A-Z]/.test(root.name)) { return; }
 				}
 				context.report({
 					loc: firstLineLoc(context.sourceCode, top.loc),

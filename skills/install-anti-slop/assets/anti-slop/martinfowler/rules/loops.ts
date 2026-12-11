@@ -40,10 +40,10 @@ function isConditionLoop(node: ESTree.Node): boolean {
 function hasEarlyExit(loop: LoopNode): boolean {
 	const label = loop.parent.type === "LabeledStatement" ? loop.parent.label.name : undefined;
 	const visit = (node: ESTree.Node, breakable: boolean): boolean => {
-		if (isFunctionNode(node)) return false;
-		if (node.type === "ReturnStatement") return true;
+		if (isFunctionNode(node)) { return false; }
+		if (node.type === "ReturnStatement") { return true; }
 		if (node.type === "BreakStatement") {
-			if (node.label === null || node.label === undefined) return !breakable;
+			if (node.label === null || node.label === undefined) { return !breakable; }
 			return node.label.name === label || !breakable;
 		}
 		const nestedBreakable = breakable || isLoop(node) || node.type === "SwitchStatement";
@@ -59,7 +59,7 @@ interface Accumulation {
 }
 
 function referencesName(node: ESTree.Node, name: string): boolean {
-	if (node.type === "Identifier") return node.name === name;
+	if (node.type === "Identifier") { return node.name === name; }
 	return childNodes(node).some((child) => referencesName(child, name));
 }
 
@@ -79,14 +79,14 @@ function accumulation(node: ESTree.Node): Accumulation | undefined {
 		}
 		return undefined;
 	}
-	if (node.type !== "AssignmentExpression") return undefined;
+	if (node.type !== "AssignmentExpression") { return undefined; }
 	const left = node.left;
 	if (left.type === "MemberExpression" && left.computed) {
 		const object = unwrap(left.object);
-		if (object.type === "Identifier") return { node, target: object, how: indexedWrite };
+		if (object.type === "Identifier") { return { node, target: object, how: indexedWrite }; }
 		return undefined;
 	}
-	if (left.type !== "Identifier" || node.operator !== "=") return undefined;
+	if (left.type !== "Identifier" || node.operator !== "=") { return undefined; }
 	const right = unwrap(node.right);
 	const isSelf = (argument: ESTree.Expression) => {
 		const value = unwrap(argument);
@@ -99,7 +99,7 @@ function accumulation(node: ESTree.Node): Accumulation | undefined {
 				right.properties.some(
 					(property) => property.type === "SpreadElement" && isSelf(property.argument),
 				);
-	if (spreadsItself) return { node, target: left, how: "copying it with a spread" };
+	if (spreadsItself) { return { node, target: left, how: "copying it with a spread" }; }
 	if (
 		right.type === "CallExpression" &&
 		right.callee.type === "MemberExpression" &&
@@ -118,9 +118,9 @@ function accumulations(root: ESTree.Node): ReadonlyArray<Accumulation> {
 	const pending: Array<ESTree.Node> = [root];
 	while (pending.length > 0) {
 		const node = pending.pop();
-		if (node === undefined) break;
+		if (node === undefined) { break; }
 		const site = accumulation(node);
-		if (site !== undefined) found.push(site);
+		if (site !== undefined) { found.push(site); }
 		pending.push(...childNodes(node));
 	}
 	return found;
@@ -129,7 +129,7 @@ function accumulations(root: ESTree.Node): ReadonlyArray<Accumulation> {
 function rootIdentifier(node: ESTree.Node): (ESTree.Node & { readonly name: string }) | undefined {
 	let current: ESTree.Node = node;
 	for (;;) {
-		if (current.type === "Identifier") return current;
+		if (current.type === "Identifier") { return current; }
 		if (current.type === "MemberExpression") {
 			current = current.object;
 			continue;
@@ -151,7 +151,7 @@ function outerWrites(
 	const pending: Array<ESTree.Node> = [loop.body];
 	while (pending.length > 0) {
 		const node = pending.pop();
-		if (node === undefined) break;
+		if (node === undefined) { break; }
 		const target =
 			node.type === "AssignmentExpression"
 				? node.left
@@ -160,7 +160,7 @@ function outerWrites(
 					: undefined;
 		if (target !== undefined) {
 			const root = rootIdentifier(target);
-			if (root !== undefined && isOuter(root)) names.add(root.name);
+			if (root !== undefined && isOuter(root)) { names.add(root.name); }
 		}
 		pending.push(...childNodes(node));
 	}
@@ -169,16 +169,16 @@ function outerWrites(
 function insideCountedLoop(node: ESTree.Node, loop: LoopNode): boolean {
 	let current: ESTree.Node | null = node;
 	while (current !== null) {
-		if (current.type === "ForStatement") return true;
-		if (current === loop) return false;
+		if (current.type === "ForStatement") { return true; }
+		if (current === loop) { return false; }
 		current = current.parent;
 	}
 	return false;
 }
 
 function iteratedExpression(loop: LoopNode): ESTree.Node | undefined {
-	if (loop.type === "ForOfStatement" || loop.type === "ForInStatement") return loop.right;
-	if (loop.type === "ForStatement") return loop.test ?? undefined;
+	if (loop.type === "ForOfStatement" || loop.type === "ForInStatement") { return loop.right; }
+	if (loop.type === "ForStatement") { return loop.test ?? undefined; }
 	return loop.test;
 }
 
@@ -208,7 +208,7 @@ export const loopsRule = defineRule({
 
 		const check = (loop: LoopNode) => {
 			const includeWhile = booleanOption(context.options, "includeWhile", false);
-			if (!qualifies(loop, includeWhile)) return;
+			if (!qualifies(loop, includeWhile)) { return; }
 			const iterated = iteratedExpression(loop);
 			const isOuter = (identifier: ESTree.Node & { readonly name: string }) => {
 				const declaration = resolveVariable(context.sourceCode, identifier)?.identifiers[0];
@@ -217,14 +217,14 @@ export const loopsRule = defineRule({
 			// Writes to other outer state make the loop a state machine, not a transform.
 			const written = outerWrites(loop, isOuter);
 			for (const site of accumulations(loop.body)) {
-				if ([...written].some((name) => name !== site.target.name)) return;
+				if ([...written].some((name) => name !== site.target.name)) { return; }
 				// Index writes inside counted `for` loops are in-place buffer or matrix updates.
-				if (site.how === indexedWrite && insideCountedLoop(site.node, loop)) continue;
+				if (site.how === indexedWrite && insideCountedLoop(site.node, loop)) { continue; }
 				const variable = resolveVariable(context.sourceCode, site.target);
 				const declaration = variable?.identifiers[0];
-				if (declaration === undefined || contains(loop, declaration)) continue;
+				if (declaration === undefined || contains(loop, declaration)) { continue; }
 				// A worklist loop that grows the collection it iterates is not a pipeline.
-				if (iterated !== undefined && referencesName(iterated, site.target.name)) continue;
+				if (iterated !== undefined && referencesName(iterated, site.target.name)) { continue; }
 				let ancestor: ESTree.Node | null = loop.parent;
 				let reportedByOuterLoop = false;
 				while (ancestor !== null && !contains(ancestor, declaration)) {
@@ -234,7 +234,7 @@ export const loopsRule = defineRule({
 					}
 					ancestor = ancestor.parent;
 				}
-				if (reportedByOuterLoop) continue;
+				if (reportedByOuterLoop) { continue; }
 				context.report({
 					loc: firstLineLoc(context.sourceCode, loop.loc),
 					messageId: "loop",

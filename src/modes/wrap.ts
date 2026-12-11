@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/global-console, effecttsgo/process-env -- runs inside oxlint's plugin host, outside any Effect runtime, and warns the way oxlint plugins do
+// oxlint-disable effecttsgo/global-console, no-console, effecttsgo/process-env -- runs inside oxlint's plugin host, outside any Effect runtime, and warns the way oxlint plugins do
 
 import type { Context, Diagnostic, Location, Plugin, Rule, RuleOptionsSchema, SourceCode, VisitorWithHooks } from "@oxlint/plugins";
 
@@ -35,7 +35,7 @@ const MODE_KEYS: ReadonlyArray<string> = Object.keys(MODE_PROPERTIES);
 const warned = new Set<string>();
 
 function warnOnce(message: string): void {
-	if (warned.has(message)) return;
+	if (warned.has(message)) { return; }
 	warned.add(message);
 	console.warn(`anti-slop: ${message}`);
 }
@@ -46,7 +46,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** `ANTI_SLOP_MODE=all` checks every line with every rule, for full runs. */
 function forcedAll(): boolean {
 	const forced = process.env.ANTI_SLOP_MODE?.trim() ?? "";
-	if (forced !== "" && forced !== "all") warnOnce(`ANTI_SLOP_MODE must be "all" or unset, not "${forced}"; ignoring it`);
+	if (forced !== "" && forced !== "all") { warnOnce(`ANTI_SLOP_MODE must be "all" or unset, not "${forced}"; ignoring it`); }
 	return forced === "all";
 }
 
@@ -56,15 +56,15 @@ function forcedAll(): boolean {
  * `mode` or `base`.
  */
 export function schemaWithMode(schema: RuleOptionsSchema | undefined): RuleOptionsSchema | undefined {
-	if (schema === false) return false;
+	if (schema === false) { return false; }
 	if (schema === undefined || (Array.isArray(schema) && schema.length === 0)) {
 		return [{ type: "object", properties: MODE_PROPERTIES, additionalProperties: false }];
 	}
-	if (!Array.isArray(schema)) return undefined;
+	if (!Array.isArray(schema)) { return undefined; }
 	const [first, ...rest] = schema;
-	if (first === undefined || first.type !== "object") return undefined;
+	if (first === undefined || first.type !== "object") { return undefined; }
 	const properties = first.properties ?? {};
-	if (MODE_KEYS.some((key) => Object.hasOwn(properties, key))) return undefined;
+	if (MODE_KEYS.some((key) => Object.hasOwn(properties, key))) { return undefined; }
 	return [{ ...first, properties: { ...properties, ...MODE_PROPERTIES } }, ...rest];
 }
 
@@ -73,7 +73,7 @@ const splitByOptions = new WeakMap<ReadonlyArray<unknown>, SplitOptions>();
 /** Reads `mode` and `base` from the first options object and removes them from what the rule sees. */
 export function splitOptions(options: ReadonlyArray<unknown>): SplitOptions {
 	const cached = splitByOptions.get(options);
-	if (cached !== undefined) return cached;
+	if (cached !== undefined) { return cached; }
 	const [first, ...rest] = options;
 	let split: SplitOptions = { mode: "all", base: undefined, own: options };
 	if (isRecord(first) && MODE_KEYS.some((key) => Object.hasOwn(first, key))) {
@@ -91,11 +91,11 @@ const lineOf = (position: unknown): number | undefined =>
 
 /** The lines a `loc` covers: either `{ start, end }` or a single `{ line, column }`. */
 function spanOfLoc(loc: unknown): LineSpan | undefined {
-	if (!isRecord(loc)) return undefined;
+	if (!isRecord(loc)) { return undefined; }
 	const single = lineOf(loc);
-	if (single !== undefined) return { start: single, end: single };
+	if (single !== undefined) { return { start: single, end: single }; }
 	const start = lineOf(loc.start);
-	if (start === undefined) return undefined;
+	if (start === undefined) { return undefined; }
 	return { start, end: lineOf(loc.end) ?? start };
 }
 
@@ -109,16 +109,16 @@ export interface WrapOptions {
 function rangeOf(sourceCode: SourceCode, diagnostic: Diagnostic): Location | undefined {
 	const { loc, node } = diagnostic;
 	if (loc !== undefined && loc !== null) {
-		if (!("start" in loc) || loc.end === undefined || loc.end === null) return undefined;
+		if (!("start" in loc) || loc.end === undefined || loc.end === null) { return undefined; }
 		return { start: loc.start, end: loc.end };
 	}
-	if (node === undefined) return undefined;
+	if (node === undefined) { return undefined; }
 	return { start: sourceCode.getLocFromIndex(node.range[0]), end: sourceCode.getLocFromIndex(node.range[1]) };
 }
 
 function onFirstLine(sourceCode: SourceCode, diagnostic: Diagnostic): Diagnostic {
 	const range = rangeOf(sourceCode, diagnostic);
-	if (range === undefined || range.start.line === range.end.line) return diagnostic;
+	if (range === undefined || range.start.line === range.end.line) { return diagnostic; }
 	return { ...diagnostic, loc: firstLineLoc(sourceCode, range) };
 }
 
@@ -128,7 +128,7 @@ const spanOf = (diagnostic: Diagnostic): LineSpan | undefined =>
 /** The changed lines of the current file when the rule runs in `"changed"` mode, else `"all"`. */
 function linesToCheck(context: Context): ReturnType<typeof changedLines> {
 	const { mode, base } = splitOptions(context.options);
-	if (mode !== "changed" || forcedAll()) return "all";
+	if (mode !== "changed" || forcedAll()) { return "all"; }
 	return changedLines(context.filename, base, warnOnce);
 }
 
@@ -141,11 +141,12 @@ function linesToCheck(context: Context): ReturnType<typeof changedLines> {
 function modeContext(context: Context, options: WrapOptions): Context {
 	const report = (diagnostic: Diagnostic): void => {
 		const span = spanOf(diagnostic);
-		if (span !== undefined && !overlaps(linesToCheck(context), span.start, span.end)) return;
+		if (span !== undefined && !overlaps(linesToCheck(context), span.start, span.end)) { return; }
 		context.report(options.firstLineOnly === true ? onFirstLine(context.sourceCode, diagnostic) : diagnostic);
 	};
 	// Oxlint keeps a rule's per-file state (filename, options, settings) behind getters on the
 	// context, so a context inheriting from the real one reads the current file's values.
+	// oxlint-disable-next-line typescript/no-unsafe-assignment -- the lib types Object.create as any; its prototype is the real Context
 	const wrapped: Context = Object.create(context, {
 		options: { get: () => splitOptions(context.options).own, enumerable: true },
 		report: { value: report, enumerable: true },
@@ -160,7 +161,7 @@ const isUnchanged = (context: Context): boolean => {
 
 function wrapRule(rule: Rule, options: WrapOptions): Rule {
 	const schema = schemaWithMode(rule.meta?.schema);
-	if (schema === undefined) return rule;
+	if (schema === undefined) { return rule; }
 	const meta = { ...rule.meta, schema };
 	const { create } = rule;
 	// `create` runs once per file, so a file with no changed lines can skip the rule entirely.

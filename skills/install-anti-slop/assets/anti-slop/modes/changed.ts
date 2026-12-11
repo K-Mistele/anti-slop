@@ -62,7 +62,7 @@ export function parseDiff(diff: string): Map<string, Set<number>> {
 			continue;
 		}
 		const hunk = current === null ? null : HUNK.exec(line);
-		if (hunk === null || current === null) continue;
+		if (hunk === null || current === null) { continue; }
 		const start = Number(hunk[1]);
 		const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
 		// A pure deletion has no new lines, so the lines on either side of the gap count as changed.
@@ -70,7 +70,7 @@ export function parseDiff(diff: string): Map<string, Set<number>> {
 			current.add(start);
 			current.add(start + 1);
 		}
-		for (let offset = 0; offset < count; offset++) current.add(start + offset);
+		for (let offset = 0; offset < count; offset++) { current.add(start + offset); }
 	}
 	return files;
 }
@@ -83,7 +83,7 @@ export function defaultBase(cwd: string): string | null {
 	try {
 		const ref = git(cwd, ["symbolic-ref", "-q", "refs/remotes/origin/HEAD"]).trim();
 		const name = ref.replace(/^refs\/remotes\//, "");
-		if (name !== "" && succeeds(cwd, ["rev-parse", "--verify", "-q", `${name}^{commit}`])) return name;
+		if (name !== "" && succeeds(cwd, ["rev-parse", "--verify", "-q", `${name}^{commit}`])) { return name; }
 	} catch {
 		// No origin/HEAD; fall through to the fixed list.
 	}
@@ -104,7 +104,7 @@ const changesByKey = new Map<string, RepoChanges | null>();
 
 function computeChanges(root: string, base: string | undefined): RepoChanges {
 	const computedAt = Date.now();
-	if (!succeeds(root, ["rev-parse", "--verify", "-q", "HEAD"])) return { root, files: null, computedAt };
+	if (!succeeds(root, ["rev-parse", "--verify", "-q", "HEAD"])) { return { root, files: null, computedAt }; }
 	const ref = resolveBase(root, base);
 	if (ref === null) {
 		throw new Error(`no default branch found (origin/HEAD, ${DEFAULT_BRANCHES.join(", ")}); set ${BASE_ENV} or the rule's base option`);
@@ -115,7 +115,7 @@ function computeChanges(root: string, base: string | undefined): RepoChanges {
 	const diff = git(root, ["diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", mergeBase, "--"]);
 	const files = new Map<string, ChangedLines>(parseDiff(diff));
 	const untracked = git(root, ["ls-files", "--others", "--exclude-standard", "-z"]);
-	for (const file of untracked.split("\0").filter(Boolean)) files.set(file, "all");
+	for (const file of untracked.split("\0").filter(Boolean)) { files.set(file, "all"); }
 	return { root, files, computedAt };
 }
 
@@ -126,11 +126,11 @@ function repoChanges(dir: string, base: string | undefined, warn: (message: stri
 			root = realpathSync(git(dir, ["rev-parse", "--show-toplevel"]).trim());
 			rootByDir.set(dir, root);
 		}
-		if (root === null) return null;
+		if (root === null) { return null; }
 		const key = `${base ?? ""}\0${root}`;
 		const cached = changesByKey.get(key);
-		if (cached === null) return null;
-		if (cached !== undefined && Date.now() - cached.computedAt <= MAX_AGE_MS) return cached;
+		if (cached === null) { return null; }
+		if (cached !== undefined && Date.now() - cached.computedAt <= MAX_AGE_MS) { return cached; }
 		try {
 			const changes = computeChanges(root, base);
 			changesByKey.set(key, changes);
@@ -140,7 +140,7 @@ function repoChanges(dir: string, base: string | undefined, warn: (message: stri
 			throw error;
 		}
 	} catch (error) {
-		if (root === undefined) rootByDir.set(dir, null);
+		if (root === undefined) { rootByDir.set(dir, null); }
 		warn(`changed-lines mode could not diff ${dir}, checking every line: ${errorMessage(error).trim()}`);
 		return null;
 	}
@@ -161,13 +161,13 @@ export function changedLines(filename: string, base: string | undefined, warn: (
 		return "all";
 	}
 	const changes = repoChanges(dirname(file), base, warn);
-	if (changes === null || changes.files === null) return "all";
+	if (changes === null || changes.files === null) { return "all"; }
 	const path = relative(changes.root, file).split(sep).join("/");
 	return changes.files.get(path) ?? new Set();
 }
 
 export function overlaps(lines: ChangedLines, start: number, end: number): boolean {
-	if (lines === "all") return true;
-	for (let line = start; line <= end; line++) if (lines.has(line)) return true;
+	if (lines === "all") { return true; }
+	for (let line = start; line <= end; line++) { if (lines.has(line)) { return true; } }
 	return false;
 }

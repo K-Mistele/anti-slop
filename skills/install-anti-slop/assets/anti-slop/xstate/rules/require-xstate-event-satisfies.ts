@@ -7,7 +7,7 @@ import { importsXState } from "../shared.ts";
 /** Whether a call is `send(...)` or `<actor>.send(...)`. */
 function isSendCall(node: ESTree.CallExpression): boolean {
 	const callee = node.callee;
-	if (callee.type === "Identifier") return callee.name === "send";
+	if (callee.type === "Identifier") { return callee.name === "send"; }
 	return callee.type === "MemberExpression" && !callee.computed && callee.property.type === "Identifier" && callee.property.name === "send";
 }
 
@@ -34,12 +34,12 @@ export const requireXStateEventSatisfiesRule = defineRule({
 		},
 	},
 	create(context) {
-		if (!importsXState(context.sourceCode.ast)) return {};
+		if (!importsXState(context.sourceCode.ast)) { return {}; }
 		return {
 			CallExpression(node) {
-				if (!isSendCall(node)) return;
+				if (!isSendCall(node)) { return; }
 				const [event] = node.arguments;
-				if (event === undefined || event.type !== "ObjectExpression" || !hasType(event)) return;
+				if (event === undefined || event.type !== "ObjectExpression" || !hasType(event)) { return; }
 				context.report({ node: event, messageId: "missingSatisfies" });
 			},
 		};

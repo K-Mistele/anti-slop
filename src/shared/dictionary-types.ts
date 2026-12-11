@@ -62,7 +62,7 @@ export function createTypeEnvironment(
 
 	for (const statement of program.body) {
 		const declaration = declaredStatement(statement);
-		if (declaration?.type !== "TSInterfaceDeclaration") continue;
+		if (declaration?.type !== "TSInterfaceDeclaration") { continue; }
 		const declarations = interfaces.get(declaration.id.name) ?? [];
 		declarations.push(declaration);
 		interfaces.set(declaration.id.name, declarations);
@@ -132,7 +132,7 @@ function isEffectivelyEmptyTypeLiteral(type: ESTree.TSTypeLiteral): boolean {
 function isEffectivelyEmptyInterface(
 	declarations: readonly ESTree.TSInterfaceDeclaration[],
 ): boolean {
-	if (declarations.length !== 1) return false;
+	if (declarations.length !== 1) { return false; }
 	const [type] = declarations;
 	return (
 		type !== undefined &&
@@ -147,11 +147,11 @@ function resolvedSubstitutionArgument(
 	resolving: ReadonlySet<string> = new Set(),
 ): ESTree.TSType {
 	const unwrapped = unwrapTransparentType(type);
-	if (unwrapped.type !== "TSTypeReference") return type;
+	if (unwrapped.type !== "TSTypeReference") { return type; }
 	const name = typeReferenceName(unwrapped);
-	if (name === null || resolving.has(name)) return type;
+	if (name === null || resolving.has(name)) { return type; }
 	const substitution = base.get(name);
-	if (substitution === undefined) return type;
+	if (substitution === undefined) { return type; }
 	const nextResolving = new Set(resolving);
 	nextResolving.add(name);
 	return resolvedSubstitutionArgument(substitution, base, nextResolving);
@@ -167,7 +167,7 @@ function aliasSubstitution(
 	const next = new Map(base);
 	for (const [index, parameter] of parameters.entries()) {
 		const argument = arguments_[index] ?? parameter.default;
-		if (argument === null || argument === undefined) return null;
+		if (argument === null || argument === undefined) { return null; }
 		next.set(parameter.name.name, resolvedSubstitutionArgument(argument, next));
 	}
 	return next;
@@ -180,11 +180,12 @@ function unsafeDirectValue(
 	resolvingAliases: ReadonlySet<string>,
 ): UnsafeDictionary["unsafeValue"] | null {
 	const unwrapped = unwrapTransparentType(type);
-	if (unwrapped.type === "TSUnknownKeyword") return "unknown";
-	if (unwrapped.type === "TSAnyKeyword") return "any";
-	if (unwrapped.type === "TSObjectKeyword") return "object";
-	if (unwrapped.type === "TSTypeLiteral" && isEffectivelyEmptyTypeLiteral(unwrapped))
+	if (unwrapped.type === "TSUnknownKeyword") { return "unknown"; }
+	if (unwrapped.type === "TSAnyKeyword") { return "any"; }
+	if (unwrapped.type === "TSObjectKeyword") { return "object"; }
+	if (unwrapped.type === "TSTypeLiteral" && isEffectivelyEmptyTypeLiteral(unwrapped)) {
 		return "empty-object";
+	}
 	if (unwrapped.type === "TSUnionType") {
 		return unwrapped.types.some(
 			(member) => unsafeDirectValue(member, environment, substitutions, resolvingAliases) !== null,
@@ -196,14 +197,14 @@ function unsafeDirectValue(
 		const unsafeMembers = unwrapped.types.map((member) =>
 			unsafeDirectValue(member, environment, substitutions, resolvingAliases),
 		);
-		if (unsafeMembers.includes("any")) return "any";
+		if (unsafeMembers.includes("any")) { return "any"; }
 		return unsafeMembers.length > 0 && unsafeMembers.every((member) => member !== null)
 			? unsafeMembers[0]
 			: null;
 	}
-	if (unwrapped.type !== "TSTypeReference") return null;
+	if (unwrapped.type !== "TSTypeReference") { return null; }
 	const name = typeReferenceName(unwrapped);
-	if (name === null) return null;
+	if (name === null) { return null; }
 	if (TRANSPARENT_WRAPPERS.has(name) && isBuiltIn(name, unwrapped, environment)) {
 		const wrapped = unwrapped.typeArguments?.params[0];
 		return wrapped === undefined
@@ -221,9 +222,9 @@ function unsafeDirectValue(
 		return isEffectivelyEmptyInterface(interfaceDeclarations) ? "empty-object" : null;
 	}
 	const alias = visibleTypeAlias(name, unwrapped, environment.typeAliases);
-	if (alias === null || resolvingAliases.has(name)) return null;
+	if (alias === null || resolvingAliases.has(name)) { return null; }
 	const nextSubstitutions = aliasSubstitution(alias, unwrapped, substitutions);
-	if (nextSubstitutions === null) return null;
+	if (nextSubstitutions === null) { return null; }
 	const nextResolving = new Set(resolvingAliases);
 	nextResolving.add(name);
 	return unsafeDirectValue(alias.typeAnnotation, environment, nextSubstitutions, nextResolving);
@@ -251,9 +252,9 @@ function dictionaryValueTypes(
 			: [{ type: unwrapped.typeAnnotation, substitutions }];
 	}
 
-	if (unwrapped.type !== "TSTypeReference") return [];
+	if (unwrapped.type !== "TSTypeReference") { return []; }
 	const name = typeReferenceName(unwrapped);
-	if (name === null) return [];
+	if (name === null) { return []; }
 
 	const substitution = substitutions.get(name);
 	if (substitution !== undefined) {
@@ -285,9 +286,9 @@ function dictionaryValueTypes(
 	}
 
 	const alias = visibleTypeAlias(name, unwrapped, environment.typeAliases);
-	if (alias === null || resolvingAliases.has(name)) return [];
+	if (alias === null || resolvingAliases.has(name)) { return []; }
 	const nextSubstitutions = aliasSubstitution(alias, unwrapped, substitutions);
-	if (nextSubstitutions === null) return [];
+	if (nextSubstitutions === null) { return []; }
 	const nextResolving = new Set(resolvingAliases);
 	nextResolving.add(name);
 	return dictionaryValueTypes(alias.typeAnnotation, environment, nextSubstitutions, nextResolving);
@@ -312,7 +313,7 @@ export function classifyUnsafeDictionary(
 			valueType.substitutions,
 			new Set(),
 		);
-		if (unsafeValue !== null) return { kind: "unsafe-dictionary", unsafeValue };
+		if (unsafeValue !== null) { return { kind: "unsafe-dictionary", unsafeValue }; }
 	}
 	return null;
 }
@@ -322,8 +323,8 @@ export function classifyWideningTarget(
 	environment: TypeEnvironment,
 ): WideningTarget | null {
 	const unwrapped = unwrapTransparentType(type);
-	if (unwrapped.type === "TSUnknownKeyword") return { kind: "unknown" };
-	if (unwrapped.type === "TSObjectKeyword") return { kind: "object" };
+	if (unwrapped.type === "TSUnknownKeyword") { return { kind: "unknown" }; }
+	if (unwrapped.type === "TSObjectKeyword") { return { kind: "object" }; }
 	if (unwrapped.type === "TSTypeLiteral") {
 		return unwrapped.members.some((member) => member.type === "TSIndexSignature")
 			? { kind: "open dictionary" }
@@ -331,10 +332,10 @@ export function classifyWideningTarget(
 				? { kind: "anonymous object" }
 				: null;
 	}
-	if (unwrapped.type === "TSMappedType") return { kind: "open dictionary" };
-	if (unwrapped.type !== "TSTypeReference") return null;
+	if (unwrapped.type === "TSMappedType") { return { kind: "open dictionary" }; }
+	if (unwrapped.type !== "TSTypeReference") { return null; }
 	const name = typeReferenceName(unwrapped);
-	if (name === null) return null;
+	if (name === null) { return null; }
 	if (TRANSPARENT_WRAPPERS.has(name) && isBuiltIn(name, unwrapped, environment)) {
 		const wrapped = unwrapped.typeArguments?.params[0];
 		return wrapped === undefined ? null : classifyWideningTarget(wrapped, environment);
@@ -345,7 +346,7 @@ export function classifyWideningTarget(
 			: null;
 	}
 	const alias = visibleTypeAlias(name, unwrapped, environment.typeAliases);
-	if (alias === null) return null;
+	if (alias === null) { return null; }
 	if ((alias.typeParameters?.params.length ?? 0) > 0) {
 		const substitutions = aliasSubstitution(alias, unwrapped, new Map());
 		const resolved =
@@ -360,7 +361,7 @@ export function classifyWideningTarget(
 		return resolved?.kind === "open dictionary" ? { kind: "generic container" } : null;
 	}
 	const substitutions = aliasSubstitution(alias, unwrapped, new Map());
-	if (substitutions === null) return null;
+	if (substitutions === null) { return null; }
 	const resolved = classifyAliasBroadTarget(
 		alias.typeAnnotation,
 		environment,
@@ -398,14 +399,14 @@ function isBroadMappedKey(
 			isBroadMappedKey(member, environment, substitutions, visitedAliases),
 		);
 	}
-	if (unwrapped.type !== "TSTypeReference") return false;
+	if (unwrapped.type !== "TSTypeReference") { return false; }
 	const name = typeReferenceName(unwrapped);
-	if (name === null) return false;
+	if (name === null) { return false; }
 	const substitution = substitutions.get(name);
 	if (substitution !== undefined && !isUnappliedReferenceTo(substitution, name)) {
 		return isBroadMappedKey(substitution, environment, substitutions, visitedAliases);
 	}
-	if (name === "PropertyKey" && isBuiltIn(name, unwrapped, environment)) return true;
+	if (name === "PropertyKey" && isBuiltIn(name, unwrapped, environment)) { return true; }
 	const alias = visibleTypeAlias(name, unwrapped, environment.typeAliases);
 	if (
 		alias === null ||
@@ -426,8 +427,8 @@ function classifyAliasBroadTarget(
 	resolvingAliases: ReadonlySet<string>,
 ): WideningTarget | null {
 	const unwrapped = unwrapTransparentType(type);
-	if (unwrapped.type === "TSUnknownKeyword") return { kind: "unknown" };
-	if (unwrapped.type === "TSObjectKeyword") return { kind: "object" };
+	if (unwrapped.type === "TSUnknownKeyword") { return { kind: "unknown" }; }
+	if (unwrapped.type === "TSObjectKeyword") { return { kind: "object" }; }
 	if (unwrapped.type === "TSTypeLiteral") {
 		return unwrapped.members.some((member) => member.type === "TSIndexSignature")
 			? { kind: "open dictionary" }
@@ -438,9 +439,9 @@ function classifyAliasBroadTarget(
 			? { kind: "open dictionary" }
 			: null;
 	}
-	if (unwrapped.type !== "TSTypeReference") return null;
+	if (unwrapped.type !== "TSTypeReference") { return null; }
 	const name = typeReferenceName(unwrapped);
-	if (name === null) return null;
+	if (name === null) { return null; }
 	const substitution = substitutions.get(name);
 	if (substitution !== undefined) {
 		return isUnappliedReferenceTo(substitution, name)
@@ -464,9 +465,9 @@ function classifyAliasBroadTarget(
 			: null;
 	}
 	const alias = visibleTypeAlias(name, unwrapped, environment.typeAliases);
-	if (alias === null || resolvingAliases.has(name)) return null;
+	if (alias === null || resolvingAliases.has(name)) { return null; }
 	const nextSubstitutions = aliasSubstitution(alias, unwrapped, substitutions);
-	if (nextSubstitutions === null) return null;
+	if (nextSubstitutions === null) { return null; }
 	const nextResolving = new Set(resolvingAliases);
 	nextResolving.add(name);
 	return classifyAliasBroadTarget(
@@ -501,7 +502,7 @@ export function isKnownEvidenceExpression(expression: ESTree.Expression): boolea
 	) {
 		current = current.expression;
 	}
-	if (current.type === "ObjectExpression") return true;
+	if (current.type === "ObjectExpression") { return true; }
 	return (
 		current.type === "ArrayExpression" ||
 		current.type === "ArrowFunctionExpression" ||

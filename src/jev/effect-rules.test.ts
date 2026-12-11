@@ -20,7 +20,7 @@ for (const rule of rules) {
   assert.ok(rule.cutoff > 0 && rule.cutoff <= 1, `rule "${rule.id}" cutoff must be in (0, 1]`);
   assert.ok(rule.question.trim().endsWith("?"), `rule "${rule.id}" question must end in "?"`);
 
-  if (rule.location === undefined) continue;
+  if (rule.location === undefined) { continue; }
 
   assert.equal(rule.target, "file", `rule "${rule.id}" uses location without a file target`);
   assert.ok(rule.location.question.trim().length > 0, `rule "${rule.id}" location question is empty`);

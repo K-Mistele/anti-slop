@@ -15,9 +15,9 @@ const builtinChecks = new Map([
 ]);
 
 function builtinCheck(sourceCode: SourceCode, right: ESTree.Expression): string | undefined {
-	if (right.type !== "Identifier") return undefined;
+	if (right.type !== "Identifier") { return undefined; }
 	const check = builtinChecks.get(right.name);
-	if (check === undefined) return undefined;
+	if (check === undefined) { return undefined; }
 	const variable = resolveVariable(sourceCode, right);
 	return variable === null || variable.defs.length === 0 ? check : undefined;
 }
@@ -40,7 +40,7 @@ export const noInstanceofRule = defineRule({
 	createOnce(context) {
 		return {
 			BinaryExpression(node) {
-				if (node.operator !== "instanceof") return;
+				if (node.operator !== "instanceof") { return; }
 				const check = builtinCheck(context.sourceCode, node.right);
 				if (check === undefined || node.right.type !== "Identifier") {
 					context.report({ node, messageId: "instanceof" });

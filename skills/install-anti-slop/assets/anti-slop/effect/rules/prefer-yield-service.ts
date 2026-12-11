@@ -22,7 +22,7 @@ function providingCall(identifier: ESTree.Node, names: EffectModuleNames): ESTre
 		child = parent;
 		parent = parent.parent;
 	}
-	if (parent?.type !== "CallExpression" || !parent.arguments.some((argument) => argument === child)) return null;
+	if (parent?.type !== "CallExpression" || !parent.arguments.some((argument) => argument === child)) { return null; }
 	const effectMember = moduleCallName(parent, names, "Effect");
 	const layerMember = moduleCallName(parent, names, "Layer");
 	const provides =
@@ -48,14 +48,14 @@ export const preferYieldServiceRule = defineRule({
 
 		return {
 			VariableDeclarator(node) {
-				if (node.id.type !== "Identifier" || node.init === null) return;
+				if (node.id.type !== "Identifier" || node.init === null) { return; }
 				const init = unwrapExpression(node.init);
-				if (init.type !== "YieldExpression" || !init.delegate || init.argument === null) return;
-				if (moduleCallName(unwrapExpression(init.argument), names, "Effect") !== "context") return;
+				if (init.type !== "YieldExpression" || !init.delegate || init.argument === null) { return; }
+				if (moduleCallName(unwrapExpression(init.argument), names, "Effect") !== "context") { return; }
 				const [variable] = context.sourceCode.getDeclaredVariables(node);
 				for (const reference of variable?.references ?? []) {
 					const call = providingCall(reference.identifier, names);
-					if (call === null) continue;
+					if (call === null) { continue; }
 					const provide = context.sourceCode.getText(unwrapExpression(call.callee));
 					context.report({ node, messageId: "reprovidedContext", data: { provide } });
 					return;

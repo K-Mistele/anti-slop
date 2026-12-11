@@ -41,10 +41,10 @@ export const noUnknownParametersRule = defineRule({
     const checkParameters = (node: ParameterOwner) => {
       for (const parameter of node.params) {
         const annotation = functionParameterTypeAnnotation(parameter);
-        if (annotation === null || annotation === undefined) continue;
-        if (!containsUnknownType(annotation.typeAnnotation)) continue;
+        if (annotation === null || annotation === undefined) { continue; }
+        if (!containsUnknownType(annotation.typeAnnotation)) { continue; }
         const name = functionParameterBindingName(parameter, context.sourceCode);
-        if (name === "cause" || isTypePredicateSubject(node, name)) continue;
+        if (name === "cause" || isTypePredicateSubject(node, name)) { continue; }
         context.report({
           node: annotation.typeAnnotation,
           messageId: "unknownParameter",

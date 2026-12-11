@@ -12,8 +12,8 @@ import {
 const defaultMax = 4;
 
 function isPositional(parameter: ESTree.Node): boolean {
-	if (parameter.type === "RestElement") return false;
-	if (parameter.type === "Identifier" && parameter.name === "this") return false;
+	if (parameter.type === "RestElement") { return false; }
+	if (parameter.type === "Identifier" && parameter.name === "this") { return false; }
 	return true;
 }
 
@@ -39,10 +39,10 @@ export const longParameterListRule = defineRule({
 	},
 	createOnce(context) {
 		const check = (node: FunctionNode) => {
-			if (node.body === null || node.body === undefined) return;
+			if (node.body === null || node.body === undefined) { return; }
 			const max = numberOption(context.options, "max", defaultMax);
 			const count = node.params.filter(isPositional).length;
-			if (count <= max) return;
+			if (count <= max) { return; }
 			context.report({
 				loc: functionReportLoc(node, context.sourceCode),
 				messageId: "long",

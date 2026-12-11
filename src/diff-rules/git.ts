@@ -77,7 +77,7 @@ export function git(cwd: string, args: ReadonlyArray<string>): GitResult {
     ["-c", "core.quotePath=false", "-c", "diff.noprefix=false", "-c", "color.ui=false", ...args],
     { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
   );
-  if (result.error !== undefined) throw result.error;
+  if (result.error !== undefined) { throw result.error; }
   return { status: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
 }
 
@@ -100,7 +100,7 @@ function emptyTree(cwd: string): string {
     input: "",
     encoding: "utf8",
   });
-  if (result.error !== undefined) throw result.error;
+  if (result.error !== undefined) { throw result.error; }
   return result.stdout.trim();
 }
 
@@ -138,20 +138,20 @@ function parseFilePatch(patch: string): ParsedPatch {
   let deleted = 0;
   for (const line of lines.slice(1)) {
     if (inHunks) {
-      if (line.startsWith("+")) added += 1;
-      else if (line.startsWith("-")) deleted += 1;
+      if (line.startsWith("+")) { added += 1; }
+      else if (line.startsWith("-")) { deleted += 1; }
       continue;
     }
-    if (line.startsWith("@@")) inHunks = true;
-    else if (line.startsWith("new file mode")) status = "added";
-    else if (line.startsWith("deleted file mode")) status = "deleted";
-    else if (line.startsWith("rename from ")) renamedFrom = line.slice("rename from ".length);
-    else if (line.startsWith("rename to ")) path = line.slice("rename to ".length);
-    else if (line.startsWith("--- a/")) oldPath = headerPath(line, "--- a/");
-    else if (line.startsWith("+++ b/")) path = headerPath(line, "+++ b/");
-    else if (line.startsWith("Binary files ") || line === "GIT binary patch") binary = true;
+    if (line.startsWith("@@")) { inHunks = true; }
+    else if (line.startsWith("new file mode")) { status = "added"; }
+    else if (line.startsWith("deleted file mode")) { status = "deleted"; }
+    else if (line.startsWith("rename from ")) { renamedFrom = line.slice("rename from ".length); }
+    else if (line.startsWith("rename to ")) { path = line.slice("rename to ".length); }
+    else if (line.startsWith("--- a/")) { oldPath = headerPath(line, "--- a/"); }
+    else if (line.startsWith("+++ b/")) { path = headerPath(line, "+++ b/"); }
+    else if (line.startsWith("Binary files ") || line === "GIT binary patch") { binary = true; }
   }
-  if (renamedFrom !== undefined) status = "renamed";
+  if (renamedFrom !== undefined) { status = "renamed"; }
   const finalPath = path ?? oldPath ?? pathFromDiffHeader(lines[0] ?? "");
   return {
     binary,
@@ -188,9 +188,9 @@ function readHead(path: string, bytes: number): Buffer {
 function untrackedPatch(root: string, path: string): FileChange | undefined {
   const absolute = join(root, path);
   const stats = statSync(absolute, { throwIfNoEntry: false });
-  if (stats === undefined || !stats.isFile() || stats.size > MAX_UNTRACKED_BYTES) return undefined;
+  if (stats === undefined || !stats.isFile() || stats.size > MAX_UNTRACKED_BYTES) { return undefined; }
   const content = readHead(absolute, stats.size);
-  if (content.includes(0)) return undefined;
+  if (content.includes(0)) { return undefined; }
   const text = content.toString("utf8");
   if (text.length === 0) {
     return { path, status: "added", added: 0, deleted: 0, patch: `diff --git a/${path} b/${path}\nnew file mode 100644\n` };
@@ -217,14 +217,14 @@ interface Base {
 }
 
 function findBase(cwd: string, hasHead: boolean, requested: string | undefined): Base {
-  if (!hasHead) return { label: "(no commits)" };
+  if (!hasHead) { return { label: "(no commits)" }; }
   if (requested !== undefined) {
     const commit = resolveCommit(cwd, requested);
-    if (commit === undefined) throw new Error(`base ref "${requested}" does not name a commit`);
+    if (commit === undefined) { throw new Error(`base ref "${requested}" does not name a commit`); }
     return { label: requested, commit: mergeBase(cwd, requested) };
   }
   for (const candidate of BASE_CANDIDATES) {
-    if (resolveCommit(cwd, candidate) === undefined) continue;
+    if (resolveCommit(cwd, candidate) === undefined) { continue; }
     return { label: candidate, commit: mergeBase(cwd, candidate) };
   }
   return {
@@ -236,14 +236,14 @@ function findBase(cwd: string, hasHead: boolean, requested: string | undefined):
 
 function mergeBase(cwd: string, ref: string): string {
   const result = git(cwd, ["merge-base", ref, "HEAD"]);
-  if (result.status !== 0) throw new Error(`${ref} and HEAD have no common ancestor`);
+  if (result.status !== 0) { throw new Error(`${ref} and HEAD have no common ancestor`); }
   return result.stdout.trim();
 }
 
 function diffArgs(mode: ChangeMode, base: Base, tree: string): string[] {
-  if (mode === "staged") return ["--cached"];
+  if (mode === "staged") { return ["--cached"]; }
   const from = base.commit ?? tree;
-  if (mode === "committed") return [from, "HEAD"];
+  if (mode === "committed") { return [from, "HEAD"]; }
   // `working` diffs against HEAD regardless of the base branch.
   return [from];
 }
@@ -251,7 +251,7 @@ function diffArgs(mode: ChangeMode, base: Base, tree: string): string[] {
 export function collectChanges(options: CollectOptions): ChangeSet {
   const { cwd, mode, exclude } = options;
   const inside = git(cwd, ["rev-parse", "--show-toplevel"]);
-  if (inside.status !== 0) throw new Error("not inside a git work tree");
+  if (inside.status !== 0) { throw new Error("not inside a git work tree"); }
   const root = inside.stdout.trim();
   const hasHead = resolveCommit(root, "HEAD") !== undefined;
   const notes: string[] = [];
@@ -262,8 +262,8 @@ export function collectChanges(options: CollectOptions): ChangeSet {
   } else {
     base = findBase(root, hasHead, options.base);
   }
-  if (base.note !== undefined) notes.push(base.note);
-  if (mode === "committed" && !hasHead) notes.push("no commits yet; nothing is committed");
+  if (base.note !== undefined) { notes.push(base.note); }
+  if (mode === "committed" && !hasHead) { notes.push("no commits yet; nothing is committed"); }
 
   const files: FileChange[] = [];
   const skipped: string[] = [];
@@ -280,8 +280,8 @@ export function collectChanges(options: CollectOptions): ChangeSet {
       ...pathspecs(exclude),
     ]);
     for (const { change, binary } of splitPatch(patch)) {
-      if (binary) skipped.push(change.path);
-      else files.push(change);
+      if (binary) { skipped.push(change.path); }
+      else { files.push(change); }
     }
   }
 
@@ -291,8 +291,8 @@ export function collectChanges(options: CollectOptions): ChangeSet {
       .filter((path) => path.length > 0);
     for (const path of untracked) {
       const change = untrackedPatch(root, path);
-      if (change === undefined) skipped.push(path);
-      else files.push(change);
+      if (change === undefined) { skipped.push(path); }
+      else { files.push(change); }
     }
   }
 
@@ -381,8 +381,8 @@ export function historySummary(
   ]);
   for (const record of log.split("\0").slice(1)) {
     const inCommit = [...new Set(record.split("\n").filter((path) => touched.has(path)))].sort();
-    for (const path of inCommit) recent.set(path, (recent.get(path) ?? 0) + 1);
-    if (record.split("\n").filter((line) => line.length > 0).length > MAX_FILES_PER_COCHANGE_COMMIT) continue;
+    for (const path of inCommit) { recent.set(path, (recent.get(path) ?? 0) + 1); }
+    if (record.split("\n").filter((line) => line.length > 0).length > MAX_FILES_PER_COCHANGE_COMMIT) { continue; }
     for (let left = 0; left < inCommit.length; left += 1) {
       for (let right = left + 1; right < inCommit.length; right += 1) {
         const key = `${inCommit[left]}\0${inCommit[right]}`;

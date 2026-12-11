@@ -14,7 +14,7 @@
 // `@ai-sdk/openai-compatible`) from the consumer's node_modules when they
 // run; the command backend needs only Node built-ins.
 
-// oxlint-disable effecttsgo/process-env, effecttsgo/global-console -- a standalone CLI outside any Effect runtime, so Effect's platform services do not apply
+// oxlint-disable effecttsgo/process-env, effecttsgo/global-console, no-console -- a standalone CLI outside any Effect runtime, so Effect's platform services do not apply
 
 import { errorMessage } from "./backends.ts";
 import { BACKEND_NAMES, type BackendName } from "./config.ts";
@@ -37,22 +37,23 @@ function parseArgs(argv: ReadonlyArray<string>): RunOptions {
     "--command": "command",
     "--purpose": "purpose",
   } as const;
+  const isValueFlag = (flag: string): flag is keyof typeof valueFlags => Object.hasOwn(valueFlags, flag);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
     const [flag = "", inline] = arg.startsWith("--") && arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
-    if (flag === "--fail") fail = true;
-    else if (flag === "--json") json = true;
-    else if (flag === "--committed") mode = "committed";
-    else if (flag === "--staged") mode = "staged";
-    else if (flag === "--working") mode = "working";
+    if (flag === "--fail") { fail = true; }
+    else if (flag === "--json") { json = true; }
+    else if (flag === "--committed") { mode = "committed"; }
+    else if (flag === "--staged") { mode = "staged"; }
+    else if (flag === "--working") { mode = "working"; }
     else if (flag === "--help" || flag === "-h") {
       console.log(USAGE);
       process.exit(0);
-    } else if (Object.hasOwn(valueFlags, flag)) {
+    } else if (isValueFlag(flag)) {
       const value = inline ?? argv[(index += 1)];
-      if (value === undefined || value.length === 0) throw new Error(`${flag} needs a value`);
-      values[valueFlags[flag as keyof typeof valueFlags]] = value;
-    } else throw new Error(`unknown argument ${arg}`);
+      if (value === undefined || value.length === 0) { throw new Error(`${flag} needs a value`); }
+      values[valueFlags[flag]] = value;
+    } else { throw new Error(`unknown argument ${arg}`); }
   }
   const backend = BACKEND_NAMES.find((name) => name === values.backend);
   if (values.backend !== undefined && backend === undefined) {

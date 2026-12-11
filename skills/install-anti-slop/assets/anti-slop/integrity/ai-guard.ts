@@ -31,7 +31,7 @@ export interface AiGuardReport {
 const field = (record: object, key: string): unknown => (key in record ? Reflect.get(record, key) : undefined);
 
 function parseFinding(value: unknown): AiGuardFinding {
-	if (typeof value !== "object" || value === null) throw new Error("ai-guard integrity reported a finding that is not an object");
+	if (typeof value !== "object" || value === null) { throw new Error("ai-guard integrity reported a finding that is not an object"); }
 	const ruleId = field(value, "ruleId");
 	const file = field(value, "file");
 	const message = field(value, "message");
@@ -52,11 +52,11 @@ function parseFinding(value: unknown): AiGuardFinding {
 /** Parse `ai-guard integrity --json` output and split its findings into the kept and the dropped checks. */
 export function parseAiGuardReport(stdout: string): AiGuardReport {
 	const envelope: unknown = JSON.parse(stdout);
-	if (typeof envelope !== "object" || envelope === null) throw new Error("ai-guard integrity did not print a JSON object");
+	if (typeof envelope !== "object" || envelope === null) { throw new Error("ai-guard integrity did not print a JSON object"); }
 	const error = field(envelope, "error");
-	if (error !== undefined && error !== null) throw new Error(`ai-guard integrity failed: ${typeof error === "string" ? error : JSON.stringify(error)}`);
+	if (error !== undefined && error !== null) { throw new Error(`ai-guard integrity failed: ${typeof error === "string" ? error : JSON.stringify(error)}`); }
 	const findings = field(envelope, "findings");
-	if (!Array.isArray(findings)) throw new Error("ai-guard integrity did not report a findings list");
+	if (!Array.isArray(findings)) { throw new Error("ai-guard integrity did not report a findings list"); }
 	const base = field(envelope, "base");
 	const baseRef = typeof base === "object" && base !== null ? field(base, "ref") : undefined;
 	const baseCommit = typeof base === "object" && base !== null ? field(base, "commit") : undefined;
@@ -73,8 +73,8 @@ export function parseAiGuardReport(stdout: string): AiGuardReport {
 export function formatAiGuardReport(report: AiGuardReport): ReadonlyArray<string> {
 	const commit = report.baseCommit === undefined ? "" : ` (${report.baseCommit.slice(0, 12)})`;
 	const lines = [`ai-guard integrity: compared with ${report.baseRef}${commit}`];
-	if (report.findings.length === 0) lines.push("  No weakened checks found.");
-	else lines.push(`  ${report.findings.length} finding(s):`);
+	if (report.findings.length === 0) { lines.push("  No weakened checks found."); }
+	else { lines.push(`  ${report.findings.length} finding(s):`); }
 	for (const finding of report.findings) {
 		const location = finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`;
 		lines.push(`  ${finding.high ? "HIGH    " : "advisory"} ${location}  ${finding.ruleId}`, `      ${finding.message}`);

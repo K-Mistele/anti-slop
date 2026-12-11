@@ -20,7 +20,7 @@ interface Options {
 }
 
 function stringList(option: unknown, key: string, fallback: readonly string[]): readonly string[] {
-	if (typeof option !== "object" || option === null || !(key in option)) return fallback;
+	if (typeof option !== "object" || option === null || !(key in option)) { return fallback; }
 	const value: unknown = Object.entries(option).find(([name]) => name === key)?.[1];
 	return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : fallback;
 }
@@ -97,18 +97,18 @@ export const noTestCodeInSrcRule = defineRule({
 		const options = readOptions(context.options?.[0]);
 		const segments = context.filename.replaceAll("\\", "/").split("/");
 		const sourceIndex = segments.findIndex((segment) => options.sourceDirectories.has(segment));
-		if (sourceIndex < 0) return {};
+		if (sourceIndex < 0) { return {}; }
 		const sourceDirectory = segments[sourceIndex] ?? "src";
 
 		const isTestName = (name: string) => options.testNamePatterns.some((pattern) => pattern.test(name));
 		const reportName = (node: ESTree.Node, name: string) => {
-			if (isTestName(name)) context.report({ node, messageId: "testExport", data: { name } });
+			if (isTestName(name)) { context.report({ node, messageId: "testExport", data: { name } }); }
 		};
 		const checkSource = (source: ESTree.Node | null) => {
-			if (source?.type !== "Literal" || typeof source.value !== "string") return;
+			if (source?.type !== "Literal" || typeof source.value !== "string") { return; }
 			const path = source.value;
-			if (!(path.startsWith("./") || path.startsWith("../"))) return;
-			if (!path.split("/").some((segment) => options.testDirectories.has(segment))) return;
+			if (!(path.startsWith("./") || path.startsWith("../"))) { return; }
+			if (!path.split("/").some((segment) => options.testDirectories.has(segment))) { return; }
 			context.report({ node: source, messageId: "testImport", data: { source: path } });
 		};
 
@@ -131,17 +131,17 @@ export const noTestCodeInSrcRule = defineRule({
 			ExportNamedDeclaration(node) {
 				checkSource(node.source);
 				if (node.declaration !== null) {
-					for (const identifier of declaredNames(node.declaration)) reportName(identifier, identifier.name);
+					for (const identifier of declaredNames(node.declaration)) { reportName(identifier, identifier.name); }
 				}
-				for (const specifier of node.specifiers) reportName(specifier, exportedName(specifier.exported));
+				for (const specifier of node.specifiers) { reportName(specifier, exportedName(specifier.exported)); }
 			},
 			PropertyDefinition(node) {
 				const name = node.static && !node.computed ? staticKeyName(node.key) : null;
-				if (name !== null) reportName(node.key, name);
+				if (name !== null) { reportName(node.key, name); }
 			},
 			MethodDefinition(node) {
 				const name = node.static && !node.computed ? staticKeyName(node.key) : null;
-				if (name !== null) reportName(node.key, name);
+				if (name !== null) { reportName(node.key, name); }
 			},
 		};
 	},

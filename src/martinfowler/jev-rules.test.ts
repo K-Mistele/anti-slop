@@ -17,7 +17,7 @@ function validate(rules: ReadonlyArray<MartinFowlerJevRule>): void {
 		assert.ok(rule.message.startsWith("Possibly "), `rule "${rule.id}" message must start with "Possibly "`);
 		assert.ok(rule.message.includes("Consider "), `rule "${rule.id}" message must contain "Consider "`);
 
-		if (rule.location === undefined) continue;
+		if (rule.location === undefined) { continue; }
 
 		assert.equal(rule.target, "file", `rule "${rule.id}" uses location without a file target`);
 		assert.ok(rule.location.question.trim().length > 0, `rule "${rule.id}" location question is empty`);

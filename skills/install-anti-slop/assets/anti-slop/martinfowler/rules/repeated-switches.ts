@@ -9,8 +9,8 @@ const defaultMinSharedCases = 2;
 
 function isCaseValue(node: ESTree.Expression): boolean {
 	const value = unwrap(node);
-	if (value.type === "Literal") return true;
-	if (value.type === "TemplateLiteral") return value.expressions.length === 0;
+	if (value.type === "Literal") { return true; }
+	if (value.type === "TemplateLiteral") { return value.expressions.length === 0; }
 	// Enum-like members such as `Kind.Ready` or `Status.Done`.
 	return (
 		value.type === "MemberExpression" &&
@@ -32,7 +32,7 @@ interface Occurrence {
 
 function sharedCount(left: ReadonlySet<string>, right: ReadonlySet<string>): number {
 	let count = 0;
-	for (const value of left) if (right.has(value)) count += 1;
+	for (const value of left) { if (right.has(value)) { count += 1; } }
 	return count;
 }
 
@@ -85,7 +85,7 @@ export const repeatedSwitchesRule = defineRule({
 			if (test.type !== "BinaryExpression" || !equalityOperators.has(test.operator)) {
 				return undefined;
 			}
-			if (test.left.type === "PrivateIdentifier") return undefined;
+			if (test.left.type === "PrivateIdentifier") { return undefined; }
 			if (isCaseValue(test.right) && !isCaseValue(test.left)) {
 				return { value: text(test.left), cases: [text(test.right)] };
 			}
@@ -106,7 +106,7 @@ export const repeatedSwitchesRule = defineRule({
 			let run: { value: string; start: ESTree.Node; cases: Array<string> } | undefined;
 			let runLength = 0;
 			const flush = () => {
-				if (run !== undefined && runLength >= 2) record(run.value, run.start, run.cases);
+				if (run !== undefined && runLength >= 2) { record(run.value, run.start, run.cases); }
 				run = undefined;
 				runLength = 0;
 			};
@@ -125,7 +125,7 @@ export const repeatedSwitchesRule = defineRule({
 				let alternate = statement.alternate;
 				while (alternate?.type === "IfStatement") {
 					const next = compare(alternate.test);
-					if (next?.value !== first.value) break;
+					if (next?.value !== first.value) { break; }
 					cases.push(...next.cases);
 					chainLength += 1;
 					alternate = alternate.alternate;
@@ -151,13 +151,13 @@ export const repeatedSwitchesRule = defineRule({
 
 		return {
 			before() {
-				if (isIgnoredTestFile(context)) return false;
+				if (isIgnoredTestFile(context)) { return false; }
 				occurrences = new Map();
 				return undefined;
 			},
 			SwitchStatement(node) {
 				const discriminant = unwrap(node.discriminant);
-				if (discriminant.type === "Literal") return;
+				if (discriminant.type === "Literal") { return; }
 				const cases = node.cases.flatMap((switchCase) =>
 					switchCase.test === null || switchCase.test === undefined ? [] : [text(switchCase.test)],
 				);
@@ -165,21 +165,21 @@ export const repeatedSwitchesRule = defineRule({
 			},
 			ConditionalExpression(node) {
 				let parent = node.parent;
-				while (isWrapper(parent)) parent = parent.parent;
-				if (parent.type === "ConditionalExpression") return;
+				while (isWrapper(parent)) { parent = parent.parent; }
+				if (parent.type === "ConditionalExpression") { return; }
 				const first = compare(node.test);
-				if (first === undefined) return;
+				if (first === undefined) { return; }
 				const cases = [...first.cases];
 				let alternate = unwrap(node.alternate);
 				let chainLength = 1;
 				while (alternate.type === "ConditionalExpression") {
 					const next = compare(alternate.test);
-					if (next?.value !== first.value) break;
+					if (next?.value !== first.value) { break; }
 					cases.push(...next.cases);
 					chainLength += 1;
 					alternate = unwrap(alternate.alternate);
 				}
-				if (chainLength >= 2) record(first.value, node, cases);
+				if (chainLength >= 2) { record(first.value, node, cases); }
 			},
 			Program(node) {
 				recordIfRuns(node.body);
@@ -200,7 +200,7 @@ export const repeatedSwitchesRule = defineRule({
 							(other) => other !== entry && sharedCount(entry.cases, other.cases) >= minSharedCases,
 						),
 					);
-					if (repeated.length < minOccurrences) continue;
+					if (repeated.length < minOccurrences) { continue; }
 					for (const entry of repeated) {
 						context.report({
 							loc: firstLineLoc(context.sourceCode, entry.node.loc),
