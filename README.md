@@ -4,10 +4,11 @@ Oxlint rules that reject the low-evidence TypeScript that coding agents tend to 
 
 anti-slop was created by [Dillon Mulroy](https://github.com/dmmulroy) at [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop). This fork, maintained by [Kyle Mistele](https://github.com/K-Mistele), keeps his core rules and adds:
 
-- **An oxlint Jev plugin with 23 LLM-judged rules.** Each rule is a plain-English yes/no question that a pattern-based linter can't answer, asked of a [Jev](https://typesafe.ai) decision model or any AI SDK chat model. There are two sets:
-  - `anti-slop-effect-jev`: 11 Effect review questions, such as `shallow-service`, `swallow-without-capture`, `read-then-write-race`, `network-call-in-transaction`, and, for tests, `test-cannot-fail`.
+- **An oxlint Jev plugin with 24 LLM-judged rules.** Each rule is a plain-English yes/no question that a pattern-based linter can't answer, asked of a [Jev](https://typesafe.ai) decision model or any AI SDK chat model. There are two sets:
+  - `anti-slop-effect-jev`: 12 Effect review questions, such as `shallow-service`, `swallow-without-capture`, `read-then-write-race`, `network-call-in-transaction`, `generic-tagged-error`, and, for tests, `test-cannot-fail`.
   - `anti-slop-martinfowler-jev`: 12 of Martin Fowler's code smells from *Refactoring*, such as `feature-envy`, `data-clumps`, `primitive-obsession`, and `middle-man`.
 - More Effect AST rules (`anti-slop-effect`), including `no-unbounded-retry`, ported from cevr/effect-oxlint (MIT) to accept Effect 4.1's `Schedule.upTo` bounds, and `throw-in-effect-gen`, ported from mpsuesser/enfect (MIT) to report only throws that run in the Effect generator itself.
+- Three checks inspired by [Effect Traits](https://github.com/devinjameson/effect-traits). Oxlint checks inline predicate writes and simple `Option.match` rewrites. Jev checks whether callers must parse error text to decide how to recover.
 - Opt-in XState 5 rules (`anti-slop-xstate`) for repositories that depend on `xstate`.
 - A Martin Fowler AST code-smell bundle (`anti-slop-martinfowler`).
 - Diff rules that judge a whole change set, for smells such as shotgun surgery and scope creep.
@@ -147,6 +148,7 @@ export default defineConfig({
     "anti-slop/no-instanceof": "error",
     "anti-slop/no-known-value-widening": "error",
     "anti-slop/no-module-mocking": "error",
+    "anti-slop/no-mutating-predicate": "error",
     // Only lines changed on the branch: a ratchet for a rule the codebase does not pass yet.
     "anti-slop/no-object-parameters": ["error", { mode: "changed" }],
     "anti-slop/no-reduce-accumulator-copy": "error",
@@ -186,6 +188,7 @@ export default defineConfig({
     "anti-slop-effect/no-test-code-in-src": "error",
     "anti-slop-effect/no-unbounded-retry": "error",
     "anti-slop-effect/prefer-effect-match": "error",
+    "anti-slop-effect/prefer-option-combinator": "error",
     "anti-slop-effect/prefer-tagged-error-handling": "error",
     "anti-slop-effect/prefer-yield-service": "error",
     "anti-slop-effect/require-cause-when-narrowing": "error",
@@ -342,7 +345,7 @@ The rules work on the syntax tree and same-file scopes. They do not use the type
 
 Some problems need judgment, such as a service that only forwards calls, a recovery that drops an error without logging it, or feature envy. anti-slop ships two plugins of yes/no questions for these. Each question is its own Oxlint rule:
 
-- `anti-slop-effect-jev`: 10 questions for Effect source files and 1 for tests.
+- `anti-slop-effect-jev`: 11 questions for Effect source files and 1 for tests.
 - `anti-slop-martinfowler-jev`: 12 Fowler smells, meant to run at `warn`.
 
 They run on [Kyle's fork of `oxlint-plugin-jev`](https://github.com/K-Mistele/oxlint-plugin-jev), which provides `createJevPlugin`. The fork is not on npm. It lives in this repository as the `vendor/oxlint-plugin-jev` submodule, and `install.mjs --jev` copies its built package for a `file:` dependency:
@@ -447,6 +450,7 @@ Both Jev and the diff rules use the first credential they find.
 | [`no-instanceof`](src/rules/no-instanceof.ts) | Disallow every `instanceof` expression. Use `Schema.is(X)` for schemas and `Schema.Class` values, `Predicate.isTagged`, a `_tag` refinement, or `Schema.is` for tagged errors, `Predicate.isError` for unknown thrown values, and `Array.isArray`, `Predicate.isDate`, and similar predicates for builtins. `effecttsgo/instance-of-schema` covers only `instanceof` against Effect Schema types, so this rule covers the rest, including tests. |
 | [`no-known-value-widening`](src/rules/no-known-value-widening.ts) | Disallow syntactically established values from flowing into explicitly broad or anonymous target types that discard useful evidence. |
 | [`no-module-mocking`](src/rules/no-module-mocking.ts) | Disallow Vitest and Jest module mocking; tests must replace dependencies through real interfaces. |
+| [`no-mutating-predicate`](src/rules/no-mutating-predicate.ts) | Flag writes to captured bindings and input properties in inline predicates, including mutations of known arrays and locally constructed sets and maps. Named callbacks and aliases are outside the check. |
 | [`no-object-parameters`](src/rules/no-object-parameters.ts) | Disallow object function parameters; inputs must use an owner-provided type and be parsed at their boundary. |
 | [`no-reduce-accumulator-copy`](src/rules/no-reduce-accumulator-copy.ts) | Disallow copying growing reducer accumulators with Object.assign, Array.from, or array copy methods. |
 | [`no-reflect-apply`](src/rules/no-reflect-apply.ts) | Disallow Reflect.apply; call typed functions directly or model dynamic dispatch behind an interface. |
@@ -570,6 +574,7 @@ These eleven rules come from [mpsuesser/enfect](https://github.com/mpsuesser/enf
 | [`no-test-code-in-src`](src/effect/rules/no-test-code-in-src.ts) | Disallow test files, imports from test directories, and test-named exports such as `layerTest` inside production source directories. |
 | [`no-unbounded-retry`](src/effect/rules/no-unbounded-retry.ts) | Require `Effect.retry`, `Effect.retryOrElse`, `Stream.retry`, and `HttpClient.retryTransient` policies to stop, through `times`, `Schedule.upTo`, `Schedule.max` with a bounded schedule, or a later `Effect.timeout`. Ported from cevr/effect-oxlint's `noUnboundedRetry` (MIT). |
 | [`prefer-effect-match`](src/effect/rules/prefer-effect-match.ts) | Use Match from Effect for chained literal ternaries over the same value. |
+| [`prefer-option-combinator`](src/effect/rules/prefer-option-combinator.ts) | Recognize simple `Option.match` branches that unwrap, default, check presence, rewrap or project a property. Suggest `Option.getOrNull`, `getOrUndefined`, `getOrElse`, `toArray`, `isSome`, `isNone` or `map`. |
 | [`prefer-tagged-error-handling`](src/effect/rules/prefer-tagged-error-handling.ts) | Use Effect tagged error handlers instead of `Predicate.isTagged` checks in a broad catch handler. |
 | [`prefer-yield-service`](src/effect/rules/prefer-yield-service.ts) | Disallow `yield* Effect.context()` results that are passed back to Effect.provide, Effect.provideContext, Layer.provide, or Layer.succeedContext. |
 | [`require-cause-when-narrowing`](src/effect/rules/require-cause-when-narrowing.ts) | Require Effect.mapError/catch/catchAll/catchCause/orElse handlers that construct a new error to keep the original error as `cause`. |
@@ -608,7 +613,7 @@ Enable these only in repositories that depend on `xstate` directly.
 
 | Plugin or runner | Rules | Docs |
 | --- | --- | --- |
-| `anti-slop-effect-jev` ([`src/jev/effect-rules.ts`](src/jev/effect-rules.ts)) | Source: `single-use-abstraction`, `error-as-value`, `shallow-service`, `swallow-without-capture`, `unbounded-retry`, `network-call-in-transaction`, `read-then-write-race`, `unbounded-fanout`, `decode-after-status`, `cache-in-method`. Tests: `test-cannot-fail`. | [docs/jev.md](docs/jev.md) |
+| `anti-slop-effect-jev` ([`src/jev/effect-rules.ts`](src/jev/effect-rules.ts)) | Source: `single-use-abstraction`, `error-as-value`, `shallow-service`, `swallow-without-capture`, `unbounded-retry`, `network-call-in-transaction`, `read-then-write-race`, `unbounded-fanout`, `decode-after-status`, `cache-in-method`, `generic-tagged-error`. Tests: `test-cannot-fail`. | [docs/jev.md](docs/jev.md) |
 | `anti-slop-martinfowler-jev` ([`src/martinfowler/jev-rules.ts`](src/martinfowler/jev-rules.ts)) | `mysterious-name`, `feature-envy`, `data-clumps`, `primitive-obsession`, `middle-man`, `lazy-element`, `speculative-generality`, `temporary-field`, `insider-trading`, `data-class`, `comments`, `repeated-switches` | [docs/martinfowler.md](docs/martinfowler.md) |
 | `diff-rules/run.ts` ([`src/diff-rules/rules.ts`](src/diff-rules/rules.ts)) | `shotgun-surgery`, `divergent-change`, `duplicated-code`, `scope-creep` | [docs/diff-rules.md](docs/diff-rules.md) |
 

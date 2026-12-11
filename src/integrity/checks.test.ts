@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { checkIntegrity, type IntegrityFinding } from "./checks.ts";
+import { checkIntegrity, configWeakenings, type IntegrityFinding } from "./checks.ts";
 
 // Keep the developer's git configuration out of the scratch repositories.
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
@@ -54,6 +54,12 @@ const oxlintrc = (rules: string, extra = ""): string[] => [
 	`  "rules": { ${rules} }`,
 	"}",
 ];
+
+test("only excess occurrences of a repeated ignore pattern count as additions", () => {
+	const before = '{"ignorePatterns": ["build", "build"]}';
+	const after = '{"ignorePatterns": ["build", "build",\n"build"]}';
+	assert.deepEqual(summary(configWeakenings("oxlint.json", before, after)), ["oxlint.json:2 ignore-pattern-added"]);
+});
 
 test("reports disable comments added without a reason, and only those", () => {
 	const root = repo({ "src/a.ts": ["export const a = 1;"] });
