@@ -294,11 +294,14 @@ function jsPlugins(text: string): ListEntry[] {
 function addedEntries<T>(before: ReadonlyArray<T>, after: ReadonlyArray<T>, key: (entry: T) => string): T[] {
 	const counts = new Map<string, number>();
 	for (const entry of before) { counts.set(key(entry), (counts.get(key(entry)) ?? 0) + 1); }
-	return after.filter((entry) => {
-		const remaining = counts.get(key(entry)) ?? 0;
-		if (remaining > 0) { counts.set(key(entry), remaining - 1); }
-		return remaining === 0;
-	});
+	const added: T[] = [];
+	for (const entry of after) {
+		const id = key(entry);
+		const remaining = counts.get(id) ?? 0;
+		if (remaining > 0) { counts.set(id, remaining - 1); }
+		else { added.push(entry); }
+	}
+	return added;
 }
 
 /** Rules, ignore patterns, and JS plugins that an oxlint config change weakens. */

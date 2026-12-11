@@ -135,6 +135,18 @@ export const effectSourceJevRules: ReadonlyArray<JevRule> = [
       cutoff: 0.7,
     },
   },
+  {
+    id: "generic-tagged-error",
+    message: "Give failures that need different recovery actions distinct tags so callers can match them without parsing text.",
+    target: "file",
+    question:
+      "Ignore a generic class name or message field alone, diagnostic detail for one failure, structured reason variants, and external errors handled as one outcome. Does this file show two or more failures requiring different caller actions (for example signing in again versus retrying later) that use the same Effect error tag and can only be distinguished by inspecting free-form text such as a message or reason?",
+    cutoff: 0.75,
+    location: {
+      question: "Select the declaration or construction of the catch-all tagged error.",
+      cutoff: 0.7,
+    },
+  },
 ];
 
 /** For test files only. Enable these for test globs and turn the source rules off there. */

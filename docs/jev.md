@@ -59,6 +59,7 @@ Each id is configured as `anti-slop-effect-jev/<id>`.
 | `unbounded-fanout` | `Effect.forEach`, `Effect.all`, or `Stream.mapEffect` over a runtime-sized collection doing I/O with `"unbounded"` or length-derived concurrency. | `RESOURCES_CONCURRENCY.md`: "Use bounded concurrency for fan-out over runtime-sized collections". |
 | `decode-after-status` | A success-schema or JSON decode before the status is checked, or a body read twice. | `HTTP_CLIENTS.md`: "Check/classify status before decoding a success schema." and "Do not consume a body twice." |
 | `cache-in-method` | A cache or memo built on every call, or a hand-built TTL cache from a `Map` plus timestamps or in-flight promises. | `CACHING_BATCHING.md`: "A cache constructed in a public method is effectively no cache." and "Do not build a `Map` + timestamps + prune timer + in-flight promises when `Cache` fits." |
+| `generic-tagged-error` | Two failures require different caller actions but share a tag and differ only in free-form text. A broad class name, a structured reason union or one wrapped transport failure is insufficient. | [`tag-each-failure-reason`](https://github.com/devinjameson/effect-traits/blob/b942010/.agents/traits/tag-each-failure-reason.md) and `ERRORS_OBSERVABILITY.md` on caller-actionable errors. |
 
 ### Test rules (`effectTestJevRules`)
 
@@ -66,7 +67,7 @@ Each id is configured as `anti-slop-effect-jev/<id>`.
 | --- | --- | --- |
 | `test-cannot-fail` | A test that would still pass if the behavior in its title were broken: no assertions, assertions on values the test built, a mock echoing its configured return, type-only facts, or loop-only assertions over a possibly empty list. | `TESTING.md`: "Assert both sides of the contract". |
 
-All source cutoffs are 0.7 except `single-use-abstraction`, `error-as-value`, and `shallow-service`,
+All source cutoffs are 0.7 except `single-use-abstraction`, `error-as-value`, `shallow-service`, and `generic-tagged-error`,
 which use 0.75 because they are the most judgment-dependent. Every location cutoff is 0.7.
 
 ### Why every rule targets the whole file
@@ -143,7 +144,7 @@ export default defineConfig({
 });
 ```
 
-A source file then sends the 10 source questions and their 10 location questions in one request,
+A source file then sends the 11 source questions and their 11 location questions in one request,
 and a test file sends only `test-cannot-fail` and its location question.
 
 `plugin.ts` sets `ci: "fail"` and `effectJevOptions`. To change plugin-level settings (`model`,

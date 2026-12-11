@@ -10,6 +10,7 @@ import { noDisabledTypeAssertionRulesRule } from "./rules/no-disabled-type-asser
 import { noInstanceofRule } from "./rules/no-instanceof.ts";
 import { noKnownValueWideningRule } from "./rules/no-known-value-widening.ts";
 import { noModuleMockingRule } from "./rules/no-module-mocking.ts";
+import { noMutatingPredicateRule } from "./rules/no-mutating-predicate.ts";
 import { noObjectParametersRule } from "./rules/no-object-parameters.ts";
 import { noReflectApplyRule } from "./rules/no-reflect-apply.ts";
 import { noReflectGetRule } from "./rules/no-reflect-get.ts";
@@ -39,6 +40,7 @@ const antiSlopPlugin = eslintCompatPlugin({
 		"no-instanceof": noInstanceofRule,
 		"no-known-value-widening": noKnownValueWideningRule,
 		"no-module-mocking": noModuleMockingRule,
+		"no-mutating-predicate": noMutatingPredicateRule,
 		"no-object-parameters": noObjectParametersRule,
 		"no-reflect-apply": noReflectApplyRule,
 		"no-reflect-get": noReflectGetRule,

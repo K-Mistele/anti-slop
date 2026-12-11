@@ -54,6 +54,7 @@ export default defineConfig({
 		"typescript/return-await": ["error", "error-handling-correctness-only"],
 		"typescript/no-non-null-assertion": "error",
 		"anti-slop/no-instanceof": "error",
+		"anti-slop/no-mutating-predicate": "error",
 		"landmines/strict-msw": "error",
 		"landmines/no-fixed-sleep": "error",
 		"landmines/no-unsignaled-poll": "error",
