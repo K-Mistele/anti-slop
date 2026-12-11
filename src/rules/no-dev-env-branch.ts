@@ -122,8 +122,8 @@ function unwrap(node: ESTree.Node): ESTree.Node {
 }
 
 function staticPropertyName(node: ESTree.MemberExpression): string | null {
-	if (!node.computed && node.property.type === "Identifier") return node.property.name;
-	if (node.computed && node.property.type === "Literal" && typeof node.property.value === "string") return node.property.value;
+	if (!node.computed && node.property.type === "Identifier") { return node.property.name; }
+	if (node.computed && node.property.type === "Literal" && typeof node.property.value === "string") { return node.property.value; }
 	return null;
 }
 
@@ -134,27 +134,27 @@ function isImportMeta(node: ESTree.Node): boolean {
 /** The variable read by `process.env.X`, `process.env["X"]`, or `import.meta.env.X`. */
 function envVariable(node: ESTree.Node): string | null {
 	const member = unwrap(node);
-	if (member.type !== "MemberExpression") return null;
+	if (member.type !== "MemberExpression") { return null; }
 	const name = staticPropertyName(member);
 	const object = unwrap(member.object);
-	if (name === null || object.type !== "MemberExpression" || staticPropertyName(object) !== "env") return null;
+	if (name === null || object.type !== "MemberExpression" || staticPropertyName(object) !== "env") { return null; }
 	const root = unwrap(object.object);
-	if (root.type === "Identifier" && root.name === "process") return name;
+	if (root.type === "Identifier" && root.name === "process") { return name; }
 	return isImportMeta(root) ? name : null;
 }
 
 function stringValue(node: ESTree.Node): string | null {
 	const value = unwrap(node);
-	if (value.type === "Literal" && typeof value.value === "string") return value.value;
-	if (value.type === "TemplateLiteral" && value.expressions.length === 0) return value.quasis[0]?.value.cooked ?? null;
+	if (value.type === "Literal" && typeof value.value === "string") { return value.value; }
+	if (value.type === "TemplateLiteral" && value.expressions.length === 0) { return value.quasis[0]?.value.cooked ?? null; }
 	return null;
 }
 
 const flip = (polarity: Polarity): Polarity => (polarity === "dev" ? "not-dev" : polarity === "not-dev" ? "dev" : null);
 
 function onlyReturnedExpression(fn: FunctionNode): ESTree.Node | null {
-	if (fn.body === null || fn.body === undefined) return null;
-	if (fn.body.type !== "BlockStatement") return fn.body;
+	if (fn.body === null || fn.body === undefined) { return null; }
+	if (fn.body.type !== "BlockStatement") { return fn.body; }
 	const [only] = fn.body.body;
 	return fn.body.body.length === 1 && only?.type === "ReturnStatement" && only.argument !== null ? only.argument : null;
 }
@@ -162,33 +162,33 @@ function onlyReturnedExpression(fn: FunctionNode): ESTree.Node | null {
 function constInitializer(sourceCode: SourceCode, identifier: ESTree.Node & { readonly name: string }): ESTree.Node | null {
 	const variable = resolveVariable(sourceCode, identifier);
 	const definition = variable?.defs[0];
-	if (variable === null || definition?.type !== "Variable" || definition.node.type !== "VariableDeclarator") return null;
-	if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return null;
+	if (variable === null || definition?.type !== "Variable" || definition.node.type !== "VariableDeclarator") { return null; }
+	if (variable.references.some((reference) => reference.isWrite() && !reference.init)) { return null; }
 	return definition.node.init;
 }
 
 /** Whether the code guarded by `expression` runs only in development, only outside it, or either. */
 function polarityOf(expression: ESTree.Node, sourceCode: SourceCode, depth = 0): Polarity {
-	if (depth > 3) return null;
+	if (depth > 3) { return null; }
 	const node = unwrap(expression);
 	if (node.type === "MemberExpression") {
 		const name = envVariable(node);
 		const object = unwrap(node.object);
 		const fromImportMeta = object.type === "MemberExpression" && isImportMeta(unwrap(object.object));
-		if (fromImportMeta && name === "DEV") return "dev";
-		if (fromImportMeta && name === "PROD") return "not-dev";
+		if (fromImportMeta && name === "DEV") { return "dev"; }
+		if (fromImportMeta && name === "PROD") { return "not-dev"; }
 		return null;
 	}
 	switch (node.type) {
 		case "Identifier": {
-			if (node.name === "__DEV__") return resolveVariable(sourceCode, node) === null ? "dev" : null;
+			if (node.name === "__DEV__") { return resolveVariable(sourceCode, node) === null ? "dev" : null; }
 			const init = constInitializer(sourceCode, node);
 			return init === null ? null : polarityOf(init, sourceCode, depth + 1);
 		}
 		case "UnaryExpression":
 			return node.operator === "!" ? flip(polarityOf(node.argument, sourceCode, depth + 1)) : null;
 		case "BinaryExpression": {
-			if (!["===", "==", "!==", "!="].includes(node.operator)) return null;
+			if (!["===", "==", "!==", "!="].includes(node.operator)) { return null; }
 			const equal = node.operator === "===" || node.operator === "==";
 			for (const [left, right] of [
 				[node.left, node.right],
@@ -196,28 +196,28 @@ function polarityOf(expression: ESTree.Node, sourceCode: SourceCode, depth = 0):
 			] as const) {
 				const variable = envVariable(left);
 				const mode = stringValue(right);
-				if (variable === null || mode === null || !modeVariables.has(variable)) continue;
-				if (developmentModes.has(mode)) return equal ? "dev" : "not-dev";
-				if (productionModes.has(mode)) return equal ? "not-dev" : "dev";
+				if (variable === null || mode === null || !modeVariables.has(variable)) { continue; }
+				if (developmentModes.has(mode)) { return equal ? "dev" : "not-dev"; }
+				if (productionModes.has(mode)) { return equal ? "not-dev" : "dev"; }
 			}
 			return null;
 		}
 		case "LogicalExpression": {
 			const left = polarityOf(node.left, sourceCode, depth + 1);
 			const right = polarityOf(node.right, sourceCode, depth + 1);
-			if (node.operator === "&&") return left === "dev" || right === "dev" ? "dev" : null;
-			if (node.operator === "||") return left === null ? right : right === null || right === left ? left : null;
+			if (node.operator === "&&") { return left === "dev" || right === "dev" ? "dev" : null; }
+			if (node.operator === "||") { return left === null ? right : right === null || right === left ? left : null; }
 			return null;
 		}
 		case "CallExpression": {
-			if (node.arguments.length > 0 || node.callee.type !== "Identifier") return null;
+			if (node.arguments.length > 0 || node.callee.type !== "Identifier") { return null; }
 			const variable = resolveVariable(sourceCode, node.callee);
 			const definition = variable?.defs[0];
 			let fn: FunctionNode | null = null;
-			if (definition?.type === "FunctionName" && definition.node.type === "FunctionDeclaration") fn = definition.node;
+			if (definition?.type === "FunctionName" && definition.node.type === "FunctionDeclaration") { fn = definition.node; }
 			if (definition?.type === "Variable" && definition.node.type === "VariableDeclarator") {
 				const init = definition.node.init;
-				if (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression") fn = init;
+				if (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression") { fn = init; }
 			}
 			const returned = fn === null ? null : onlyReturnedExpression(fn);
 			return returned === null ? null : polarityOf(returned, sourceCode, depth + 1);
@@ -229,7 +229,7 @@ function polarityOf(expression: ESTree.Node, sourceCode: SourceCode, depth = 0):
 
 /** A hard-coded value: a literal, or an object or array built only from literals. */
 function isCanned(expression: ESTree.Node | null | undefined, sourceCode: SourceCode, depth = 0): boolean {
-	if (expression === null || expression === undefined || depth > 6) return false;
+	if (expression === null || expression === undefined || depth > 6) { return false; }
 	const node = unwrap(expression);
 	switch (node.type) {
 		case "Literal":
@@ -237,10 +237,10 @@ function isCanned(expression: ESTree.Node | null | undefined, sourceCode: Source
 		case "TemplateLiteral":
 			return node.expressions.length === 0;
 		case "Identifier": {
-			if (node.name === "undefined") return true;
+			if (node.name === "undefined") { return true; }
 			const variable = resolveVariable(sourceCode, node);
 			const definition = variable?.defs[0];
-			if (definition?.type !== "Variable" || definition.node.type !== "VariableDeclarator") return false;
+			if (definition?.type !== "Variable" || definition.node.type !== "VariableDeclarator") { return false; }
 			const declaration = definition.node.parent;
 			return declaration?.type === "VariableDeclaration" && declaration.kind === "const" && isCanned(definition.node.init, sourceCode, depth + 1);
 		}
@@ -257,23 +257,23 @@ function isCanned(expression: ESTree.Node | null | undefined, sourceCode: Source
 
 /** The name a value is read or built through: `mockUser`, `fixtures.user`, `createFakeOrder()`, `new StubClient()`. */
 function valueName(node: ESTree.Node): string | null {
-	if (node.type === "Identifier") return node.name;
+	if (node.type === "Identifier") { return node.name; }
 	if (node.type === "MemberExpression") {
 		const names = [staticPropertyName(node), valueName(unwrap(node.object))].filter((name) => name !== null);
 		return names.length === 0 ? null : names.join("_");
 	}
-	if (node.type === "CallExpression" || node.type === "NewExpression") return valueName(unwrap(node.callee));
+	if (node.type === "CallExpression" || node.type === "NewExpression") { return valueName(unwrap(node.callee)); }
 	return null;
 }
 
 function keyName(key: ESTree.Node): string | null {
-	if (key.type === "Identifier") return key.name;
+	if (key.type === "Identifier") { return key.name; }
 	return key.type === "Literal" && typeof key.value === "string" ? key.value : null;
 }
 
 function isSuccessObject(node: ESTree.ObjectExpression): boolean {
 	return node.properties.some((property) => {
-		if (property.type !== "Property" || property.computed) return false;
+		if (property.type !== "Property" || property.computed) { return false; }
 		const key = keyName(property.key);
 		const value = unwrap(property.value);
 		return key !== null && successKeys.has(key) && value.type === "Literal" && value.value === true;
@@ -282,10 +282,10 @@ function isSuccessObject(node: ESTree.ObjectExpression): boolean {
 
 /** What a development-only value fabricates, or null when it is not fake data. */
 function fabricated(expression: ESTree.Node, sourceCode: SourceCode, depth = 0): string | null {
-	if (depth > 4) return null;
+	if (depth > 4) { return null; }
 	const node = unwrap(expression);
-	if (node.type === "AwaitExpression") return fabricated(node.argument, sourceCode, depth + 1);
-	if (node.type === "ObjectExpression" && isSuccessObject(node)) return "a success result";
+	if (node.type === "AwaitExpression") { return fabricated(node.argument, sourceCode, depth + 1); }
+	if (node.type === "ObjectExpression" && isSuccessObject(node)) { return "a success result"; }
 	if (node.type === "CallExpression" || node.type === "NewExpression") {
 		const callee = unwrap(node.callee);
 		const method = callee.type === "MemberExpression" ? staticPropertyName(callee) : callee.type === "Identifier" ? callee.name : null;
@@ -293,11 +293,11 @@ function fabricated(expression: ESTree.Node, sourceCode: SourceCode, depth = 0):
 		const wraps = method === "json" || method === "resolve" || (node.type === "NewExpression" && method === "Response");
 		if (wraps && first !== undefined && first.type !== "SpreadElement") {
 			const inner = fabricated(first, sourceCode, depth + 1);
-			if (inner !== null) return inner;
+			if (inner !== null) { return inner; }
 		}
 	}
 	const name = valueName(node);
-	if (name !== null && hasWord(name, fakeWords)) return `fake data (\`${name}\`)`;
+	if (name !== null && hasWord(name, fakeWords)) { return `fake data (\`${name}\`)`; }
 	if ((node.type === "ObjectExpression" && node.properties.length > 0) || (node.type === "ArrayExpression" && node.elements.length > 0)) {
 		return isCanned(node, sourceCode) ? "hard-coded data" : null;
 	}
@@ -307,16 +307,16 @@ function fabricated(expression: ESTree.Node, sourceCode: SourceCode, depth = 0):
 function enclosingFunction(node: ESTree.Node): FunctionNode | null {
 	let current = node.parent;
 	while (current !== null && current !== undefined) {
-		if (isFunctionNode(current)) return current;
+		if (isFunctionNode(current)) { return current; }
 		current = current.parent;
 	}
 	return null;
 }
 
 function functionName(fn: FunctionNode): string | null {
-	if (fn.type !== "ArrowFunctionExpression" && fn.id !== null && fn.id !== undefined) return fn.id.name;
+	if (fn.type !== "ArrowFunctionExpression" && fn.id !== null && fn.id !== undefined) { return fn.id.name; }
 	const parent = fn.parent;
-	if (parent?.type === "VariableDeclarator" && parent.id.type === "Identifier") return parent.id.name;
+	if (parent?.type === "VariableDeclarator" && parent.id.type === "Identifier") { return parent.id.name; }
 	if ((parent?.type === "MethodDefinition" || parent?.type === "Property" || parent?.type === "PropertyDefinition") && !parent.computed) {
 		return keyName(parent.key);
 	}
@@ -338,9 +338,9 @@ function ownReturns(node: ESTree.Node, out: ESTree.ReturnStatement[] = []): ESTr
 		return out;
 	}
 	for (const [key, value] of Object.entries(node)) {
-		if (skippedKeys.has(key)) continue;
+		if (skippedKeys.has(key)) { continue; }
 		for (const child of Array.isArray(value) ? value : [value]) {
-			if (isNode(child) && !isFunctionNode(child)) ownReturns(child, out);
+			if (isNode(child) && !isFunctionNode(child)) { ownReturns(child, out); }
 		}
 	}
 	return out;
@@ -348,10 +348,10 @@ function ownReturns(node: ESTree.Node, out: ESTree.ReturnStatement[] = []): ESTr
 
 /** Statements that run in a branch: through blocks, nested ifs, and try blocks, not into functions or loops. */
 function branchStatements(node: ESTree.Node | null | undefined, out: ESTree.Node[] = []): ESTree.Node[] {
-	if (node === null || node === undefined) return out;
+	if (node === null || node === undefined) { return out; }
 	switch (node.type) {
 		case "BlockStatement":
-			for (const statement of node.body) branchStatements(statement, out);
+			for (const statement of node.body) { branchStatements(statement, out); }
 			return out;
 		case "IfStatement":
 			branchStatements(node.consequent, out);
@@ -368,27 +368,27 @@ function branchStatements(node: ESTree.Node | null | undefined, out: ESTree.Node
 
 /** `if (isDev) return "silent"; return "info";` picks between constants: configuration, not a shortcut. */
 function isConstantSelector(fn: FunctionNode, branchReturns: ReadonlySet<ESTree.ReturnStatement>, sourceCode: SourceCode): boolean {
-	if (fn.body === null || fn.body === undefined || fn.body.type !== "BlockStatement") return false;
+	if (fn.body === null || fn.body === undefined || fn.body.type !== "BlockStatement") { return false; }
 	const others = ownReturns(fn.body).filter((statement) => !branchReturns.has(statement));
 	return others.length > 0 && others.every((statement) => statement.argument !== null && isCanned(statement.argument, sourceCode));
 }
 
 function isNullish(node: ESTree.Node | null): boolean {
-	if (node === null) return true;
+	if (node === null) { return true; }
 	const value = unwrap(node);
 	return (value.type === "Identifier" && value.name === "undefined") || (value.type === "Literal" && value.value === null);
 }
 
 function isTrue(node: ESTree.Node | null): boolean {
-	if (node === null) return false;
+	if (node === null) { return false; }
 	const value = unwrap(node);
 	return value.type === "Literal" && value.value === true;
 }
 
 /** Whether returning `argument` from `name` passes its check without running it. */
 function skipsCheck(name: string | null, argument: ESTree.Node | null): boolean {
-	if (name === null) return false;
-	if (isTrue(argument)) return hasWord(name, verdictWords);
+	if (name === null) { return false; }
+	if (isTrue(argument)) { return hasWord(name, verdictWords); }
 	const [verb] = words(name);
 	return isNullish(argument) && verb !== undefined && throwingCheckVerbs.has(verb);
 }
@@ -417,7 +417,7 @@ export const noDevEnvBranchRule = defineRule({
 	},
 	create(context) {
 		const filename = (context.physicalFilename || context.filename).replaceAll("\\", "/").toLowerCase();
-		if (nonProductionFile.test(filename)) return {};
+		if (nonProductionFile.test(filename)) { return {}; }
 		const { sourceCode } = context;
 
 		function inspectBranch(branch: ESTree.Node | null | undefined, condition: ESTree.Node, ifStatement: ESTree.IfStatement): void {
@@ -430,15 +430,15 @@ export const noDevEnvBranchRule = defineRule({
 				if (statement.type === "ReturnStatement" && fn !== null) {
 					returns.add(statement);
 					const what = statement.argument === null ? null : fabricated(statement.argument, sourceCode);
-					if (what !== null) findings.push({ node: statement, messageId: "fakeResult", what });
-					else if (skipsCheck(name, statement.argument)) findings.push({ node: statement, messageId: "skippedCheck", what: "" });
+					if (what !== null) { findings.push({ node: statement, messageId: "fakeResult", what }); }
+					else if (skipsCheck(name, statement.argument)) { findings.push({ node: statement, messageId: "skippedCheck", what: "" }); }
 				} else if (statement.type === "ExpressionStatement" && statement.expression.type === "AssignmentExpression") {
 					const what = fabricated(statement.expression.right, sourceCode);
-					if (what !== null) findings.push({ node: statement, messageId: "fakeValue", what });
+					if (what !== null) { findings.push({ node: statement, messageId: "fakeValue", what }); }
 				}
 			}
-			if (findings.length === 0) return;
-			if (fn !== null && returns.size > 0 && isConstantSelector(fn, returns, sourceCode)) return;
+			if (findings.length === 0) { return; }
+			if (fn !== null && returns.size > 0 && isConstantSelector(fn, returns, sourceCode)) { return; }
 			const text = conditionText(sourceCode, condition);
 			for (const finding of findings) {
 				context.report({ node: finding.node, messageId: finding.messageId, data: { name: label, what: finding.what, condition: text } });
@@ -448,16 +448,16 @@ export const noDevEnvBranchRule = defineRule({
 		return {
 			IfStatement(node) {
 				const polarity = polarityOf(node.test, sourceCode);
-				if (polarity === null) return;
+				if (polarity === null) { return; }
 				inspectBranch(polarity === "dev" ? node.consequent : node.alternate, node.test, node);
 			},
 			ConditionalExpression(node) {
 				const polarity = polarityOf(node.test, sourceCode);
-				if (polarity === null) return;
+				if (polarity === null) { return; }
 				const devValue = polarity === "dev" ? node.consequent : node.alternate;
 				const realValue = polarity === "dev" ? node.alternate : node.consequent;
 				const what = fabricated(devValue, sourceCode);
-				if (what === null || isCanned(realValue, sourceCode) || fabricated(realValue, sourceCode) !== null) return;
+				if (what === null || isCanned(realValue, sourceCode) || fabricated(realValue, sourceCode) !== null) { return; }
 				context.report({ node: devValue, messageId: "fakeValue", data: { what, condition: conditionText(sourceCode, node.test) } });
 			},
 		};

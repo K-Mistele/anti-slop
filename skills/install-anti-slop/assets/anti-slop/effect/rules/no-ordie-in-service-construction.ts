@@ -55,15 +55,15 @@ function isConstructionRoot(node: ESTree.Node, child: ESTree.Node, names: Effect
 /** The Effect constructor a function is passed to, such as `gen` for `Effect.gen(function* () {})`. */
 function effectConstructorOf(fn: ESTree.Node, names: EffectModuleNames): string | null {
 	const parent = fn.parent;
-	if (parent?.type !== "CallExpression" || !parent.arguments.some((argument) => argument === fn)) return null;
+	if (parent?.type !== "CallExpression" || !parent.arguments.some((argument) => argument === fn)) { return null; }
 	return moduleCallName(parent, names, "Effect");
 }
 
 /** Whether `node` is `Effect.fn(...)(...)` or `Effect.fnUntraced(...)`: an operation definition. */
 function isOperationDefinition(node: ESTree.Node, names: EffectModuleNames): boolean {
-	if (node.type !== "CallExpression") return false;
+	if (node.type !== "CallExpression") { return false; }
 	const direct = moduleCallName(node, names, "Effect");
-	if (direct !== null && operationConstructors.has(direct)) return true;
+	if (direct !== null && operationConstructors.has(direct)) { return true; }
 	const curried = moduleCallName(node.callee, names, "Effect");
 	return curried !== null && operationConstructors.has(curried);
 }
@@ -79,10 +79,10 @@ function isInServiceConstruction(node: ESTree.Node, names: EffectModuleNames): b
 	let yielded = false;
 	while (current !== null) {
 		if (isFunction(current)) {
-			if (current.parent !== null && isConstructionRoot(current.parent, current, names)) return true;
+			if (current.parent !== null && isConstructionRoot(current.parent, current, names)) { return true; }
 			const constructor = effectConstructorOf(current, names);
 			if (constructor === "gen") {
-				if (!yielded) return false;
+				if (!yielded) { return false; }
 				yielded = false;
 			} else if (constructor === null || !transparentThunks.has(constructor)) {
 				return false;
@@ -116,7 +116,7 @@ export const noOrDieInServiceConstructionRule = defineRule({
 		},
 	},
 	create(context) {
-		if (isTestFile(context.filename)) return {};
+		if (isTestFile(context.filename)) { return {}; }
 		const names = collectEffectModuleNames(context.sourceCode.ast);
 
 		return {
@@ -126,7 +126,7 @@ export const noOrDieInServiceConstructionRule = defineRule({
 					return;
 				}
 				const member = moduleMemberName(node, names, "Effect");
-				if (member === null || !orDieMembers.has(member) || !isInServiceConstruction(node, names)) return;
+				if (member === null || !orDieMembers.has(member) || !isInServiceConstruction(node, names)) { return; }
 				context.report({ node, messageId: "constructionOrDie", data: { member } });
 			},
 		};

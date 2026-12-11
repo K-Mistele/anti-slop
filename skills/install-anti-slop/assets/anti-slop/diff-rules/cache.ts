@@ -22,13 +22,13 @@ export function cacheKey(backend: Backend, rule: DiffRule, input: JudgeInput): s
 export function readCachedAnswer(dir: string, key: string, id: string): RuleAnswer | undefined {
   try {
     const stored: unknown = JSON.parse(readFileSync(join(dir, `${key}.json`), "utf8"));
-    if (typeof stored !== "object" || stored === null) return undefined;
+    if (typeof stored !== "object" || stored === null) { return undefined; }
     const probability: unknown = "probability" in stored ? stored.probability : undefined;
     const evidence: unknown = "evidence" in stored ? stored.evidence : undefined;
     const files: unknown = "files" in stored ? stored.files : undefined;
     const model: unknown = "model" in stored ? stored.model : undefined;
-    if (typeof probability !== "number" || !(probability >= 0 && probability <= 1)) return undefined;
-    if (typeof model !== "string") return undefined;
+    if (typeof probability !== "number" || !(probability >= 0 && probability <= 1)) { return undefined; }
+    if (typeof model !== "string") { return undefined; }
     return {
       id,
       probability,

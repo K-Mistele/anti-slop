@@ -40,7 +40,7 @@ Complete when the operation and target path are established and pre-existing wor
    | `eslint-plugin-ai-guard` | `1.4.8` | Always |
    | `@typescript-eslint/parser` | `8.73.0` | Always; `ai-guard integrity` needs it to read TypeScript |
    | `@effect/tsgo` | `0.74.4` | Effect repositories |
-   | `tsrs` | `7.1.0-beta.tsrs8` | Effect repositories |
+   | `tsrs` | `7.1.0-beta.tsrs8` | Always; the type-aware rules in step 3 run on it |
    | `oxlint-plugin-effect` | `0.32.4` | Effect 4.1 or later |
    | `@enfect/oxlint` | `0.10.1` | Effect repositories |
    | `oxlint-tsgolint` | `7.0.2009` | Only for the tsgolint fallback in step 3 |
@@ -144,6 +144,40 @@ Complete when the operation and target path are established and pre-existing wor
    Enable Oxlint's built-in `complexity` rule (`eslint/complexity`, cyclomatic complexity) at `"warn"` with `max` 15, turned off for test files with an `overrides` entry (`complexity: "off"`) whose `files` are `["**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**", "**/__tests__/**"]`, adapted to the repository's test layout; with the Effect plugin, put it in the shared test override below. It is a built-in rule, so it cannot take `mode: "changed"`; report its warning count instead of fixing them.
 
    Pair the type-assertion rules with native `typescript/no-non-null-assertion`: `value!` asserts that a value is present with no check and no stated invariant, and `require-safety-comment-for-type-assertion` and `no-chained-type-assertions` only see `as` and `<T>` assertions. When cleanup is authorized, replace each one with a check that narrows (an early return, a thrown invariant error, or an `Option`/`undefined` branch), never with an `as` cast or a disable comment. The rule is in Oxlint's `typescript` plugin, which is on by default; a config that sets `plugins` must list `"typescript"`.
+
+   Also enable these native Oxlint rules, adopted from [cloudflare/oxlint-config](https://github.com/cloudflare/oxlint-config) with its options:
+
+   ```json
+   {
+     "eqeqeq": "error",
+     "curly": "error",
+     "prefer-const": "error",
+     "no-var": "error",
+     "no-self-compare": "error",
+     "no-useless-assignment": "error",
+     "preserve-caught-error": "error",
+     "no-promise-executor-return": "error",
+     "no-fallthrough": "error",
+     "array-callback-return": "error",
+     "no-empty": "error",
+     "no-warning-comments": ["error", { "terms": ["@nocommit"] }],
+     "no-console": "error",
+     "typescript/no-explicit-any": "error",
+     "typescript/no-unsafe-assignment": "error",
+     "typescript/no-unsafe-call": "error",
+     "typescript/no-unsafe-member-access": "error",
+     "typescript/no-unsafe-argument": "error",
+     "typescript/no-unsafe-return": "error",
+     "typescript/no-unsafe-type-assertion": "error",
+     "typescript/switch-exhaustiveness-check": ["error", { "allowDefaultCaseForExhaustiveSwitch": true, "considerDefaultExhaustiveForUnions": true }],
+     "typescript/no-misused-promises": "error",
+     "typescript/return-await": ["error", "error-handling-correctness-only"]
+   }
+   ```
+
+   As Cloudflare does, turn off `typescript/no-explicit-any`, `typescript/no-unsafe-argument`, `typescript/no-unsafe-assignment`, and `typescript/no-unsafe-member-access` in the test override (the same `files` as `complexity`), and add an `overrides` entry for `["**/*.{js,jsx,mjs,cjs}"]` that turns off `typescript/no-unsafe-argument`, `typescript/no-unsafe-assignment`, `typescript/no-unsafe-call`, `typescript/no-unsafe-member-access`, and `typescript/no-unsafe-return`, because untyped files have nothing to check them against.
+
+   The `typescript/no-unsafe-*`, `switch-exhaustiveness-check`, `no-misused-promises`, and `return-await` rules are type-aware. In an Effect repository they run in the `effect-tsgo --tsrs-lint` pass described below. In any other repository, add `--type-aware` to every `oxlint` or `vp lint` command (scripts, CI steps, and hooks) so Oxlint runs them on `tsrs`; without the flag Oxlint skips them silently. If the type-aware pass fails to start, install `oxlint-tsgolint` at the version in step 2 instead of `tsrs` and report the failure. `no-console` overlaps `effecttsgo/global-console` in Effect repositories. A standalone CLI or script prints by design: where its file already disables `effecttsgo/global-console` with a reason, add `no-console` to that comment; otherwise add an `overrides` entry that lists those entry files and turns `no-console` off, and report the list. `curly` findings are autofixable with `oxlint --fix`.
 
    If the repository declares `effect` in a package manifest, or the user explicitly requests Effect rules, also register the opt-in Effect plugin:
 

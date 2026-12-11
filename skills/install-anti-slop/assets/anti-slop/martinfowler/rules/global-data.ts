@@ -26,7 +26,7 @@ const containerConstructors = new Set(["Array", "Map", "Object", "Set", "WeakMap
 
 function isMutableContainer(init: ESTree.Expression): boolean {
 	const value = unwrap(init);
-	if (value.type === "ObjectExpression" || value.type === "ArrayExpression") return true;
+	if (value.type === "ObjectExpression" || value.type === "ArrayExpression") { return true; }
 	return (
 		value.type === "NewExpression" &&
 		value.callee.type === "Identifier" &&
@@ -38,7 +38,7 @@ function climbWrappers(node: ESTree.Node): ESTree.Node {
 	let current = node;
 	for (;;) {
 		const parent = current.parent;
-		if (!isWrapper(parent)) return current;
+		if (!isWrapper(parent)) { return current; }
 		current = parent;
 	}
 }
@@ -63,13 +63,13 @@ function mutatesThroughReference(identifier: ESTree.Node): boolean {
 	}
 	for (;;) {
 		const member = current.parent;
-		if (member?.type !== "MemberExpression" || member.object !== current) return false;
+		if (member?.type !== "MemberExpression" || member.object !== current) { return false; }
 		const outer = climbWrappers(member);
 		const parent = outer.parent;
-		if (parent === null) return false;
-		if (parent.type === "AssignmentExpression" && parent.left === outer) return true;
-		if (parent.type === "UpdateExpression") return true;
-		if (parent.type === "UnaryExpression" && parent.operator === "delete") return true;
+		if (parent === null) { return false; }
+		if (parent.type === "AssignmentExpression" && parent.left === outer) { return true; }
+		if (parent.type === "UpdateExpression") { return true; }
+		if (parent.type === "UnaryExpression" && parent.operator === "delete") { return true; }
 		if (
 			parent.type === "CallExpression" &&
 			parent.callee === outer &&
@@ -117,22 +117,22 @@ export const globalDataRule = defineRule({
 				const kinds = new Map<ESTree.VariableDeclarator, string>();
 				const remember = (declaration: ESTree.VariableDeclaration, isExported: boolean) => {
 					for (const declarator of declaration.declarations) {
-						if (declarator.id.type !== "Identifier") continue;
+						if (declarator.id.type !== "Identifier") { continue; }
 						declarators.set(declarator.id.name, declarator);
 						kinds.set(declarator, declaration.kind);
-						if (isExported) exported.add(declarator);
+						if (isExported) { exported.add(declarator); }
 					}
 				};
 				const exportedNames: Array<string> = [];
 				for (const statement of program.body) {
-					if (statement.type === "VariableDeclaration") remember(statement, false);
+					if (statement.type === "VariableDeclaration") { remember(statement, false); }
 					if (statement.type === "ExportNamedDeclaration") {
 						if (statement.declaration?.type === "VariableDeclaration") {
 							remember(statement.declaration, true);
 						}
 						if (statement.source === null || statement.source === undefined) {
 							for (const specifier of statement.specifiers) {
-								if (specifier.local.type === "Identifier") exportedNames.push(specifier.local.name);
+								if (specifier.local.type === "Identifier") { exportedNames.push(specifier.local.name); }
 							}
 						}
 					}
@@ -145,14 +145,14 @@ export const globalDataRule = defineRule({
 				}
 				for (const name of exportedNames) {
 					const declarator = declarators.get(name);
-					if (declarator !== undefined) exported.add(declarator);
+					if (declarator !== undefined) { exported.add(declarator); }
 				}
 
 				for (const declarator of exported) {
-					if (declarator.id.type !== "Identifier") continue;
+					if (declarator.id.type !== "Identifier") { continue; }
 					const kind = kinds.get(declarator);
 					const variable = context.sourceCode.getDeclaredVariables(declarator)[0];
-					if (variable === undefined) continue;
+					if (variable === undefined) { continue; }
 					let how: string | undefined;
 					if (kind === "let" || kind === "var") {
 						how = isReassigned(variable)
@@ -168,7 +168,7 @@ export const globalDataRule = defineRule({
 					) {
 						how = "is mutated in this file";
 					}
-					if (how === undefined) continue;
+					if (how === undefined) { continue; }
 					context.report({
 						node: declarator.id,
 						messageId: "globalData",

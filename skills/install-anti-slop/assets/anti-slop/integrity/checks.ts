@@ -56,8 +56,8 @@ function insideString(line: string, index: number): boolean {
 	for (let position = 0; position < index; position += 1) {
 		const char = line[position];
 		if (quote !== null) {
-			if (char === "\\") position += 1;
-			else if (char === quote) quote = null;
+			if (char === "\\") { position += 1; }
+			else if (char === quote) { quote = null; }
 		} else if (char === '"' || char === "'" || char === "`") {
 			quote = char;
 		}
@@ -69,9 +69,9 @@ function insideString(line: string, index: number): boolean {
 function unexplainedDirectives(line: string, lineNumber: number): Directive[] {
 	const found: Directive[] = [];
 	for (const match of line.matchAll(DIRECTIVE)) {
-		if (insideString(line, match.index)) continue;
+		if (insideString(line, match.index)) { continue; }
 		const [whole, kind = "", rest = ""] = match;
-		if (/(?:^|\s)--\s*\S/.test(rest)) continue;
+		if (/(?:^|\s)--\s*\S/.test(rest)) { continue; }
 		const rules = rest
 			.split(",")
 			.map((rule) => rule.trim())
@@ -84,7 +84,7 @@ function unexplainedDirectives(line: string, lineNumber: number): Directive[] {
 
 /** Disable directives without a reason that the patch adds, net of the ones it removes or moves. */
 export function addedUnexplainedDirectives(change: FileChange): IntegrityFinding[] {
-	if (!SOURCE_EXTENSIONS.has(extname(change.path))) return [];
+	if (!SOURCE_EXTENSIONS.has(extname(change.path))) { return []; }
 	const added: Directive[] = [];
 	const removed = new Map<string, number>();
 	let newLine = 0;
@@ -94,7 +94,7 @@ export function addedUnexplainedDirectives(change: FileChange): IntegrityFinding
 			newLine = Number(hunk[1]);
 			continue;
 		}
-		if (newLine === 0 || line.startsWith("+++") || line.startsWith("---")) continue;
+		if (newLine === 0 || line.startsWith("+++") || line.startsWith("---")) { continue; }
 		if (line.startsWith("+")) {
 			added.push(...unexplainedDirectives(line.slice(1), newLine));
 			newLine += 1;
@@ -132,7 +132,7 @@ function blankComments(text: string): string {
 		const next = text[index + 1];
 		if (char === '"' || char === "'" || char === "`") {
 			let end = index + 1;
-			while (end < text.length && text[end] !== char) end += text[end] === "\\" ? 2 : 1;
+			while (end < text.length && text[end] !== char) { end += text[end] === "\\" ? 2 : 1; }
 			out += text.slice(index, end + 1);
 			index = end + 1;
 		} else if (char === "/" && next === "/") {
@@ -166,12 +166,12 @@ function closingBracket(text: string, open: number): number {
 		const char = text[index] ?? "";
 		if (char === '"' || char === "'" || char === "`") {
 			index += 1;
-			while (index < text.length && text[index] !== char) index += text[index] === "\\" ? 2 : 1;
+			while (index < text.length && text[index] !== char) { index += text[index] === "\\" ? 2 : 1; }
 		} else if (pairs[char] !== undefined) {
 			stack.push(pairs[char]);
 		} else if (char === stack.at(-1)) {
 			stack.pop();
-			if (stack.length === 0) return index;
+			if (stack.length === 0) { return index; }
 		}
 	}
 	return text.length;
@@ -195,8 +195,8 @@ function topLevel(text: string, span: Span): (index: number) => boolean {
 		const char = text[index] ?? "";
 		depths[index - span.start] = quote === null ? depth : -1;
 		if (quote !== null) {
-			if (char === "\\") index += 1;
-			else if (char === quote) quote = null;
+			if (char === "\\") { index += 1; }
+			else if (char === quote) { quote = null; }
 		} else if (char === '"' || char === "'" || char === "`") {
 			quote = char;
 		} else if (char === "{" || char === "[" || char === "(") {
@@ -213,9 +213,9 @@ const lineAt = (text: string, offset: number): number => text.slice(0, offset).s
 const SEVERITY_NAMES = ["off", "warn", "error"] as const;
 
 function severity(value: string): number | null {
-	if (value === "off" || value === "allow" || value === "0") return 0;
-	if (value === "warn" || value === "1") return 1;
-	if (value === "error" || value === "deny" || value === "2") return 2;
+	if (value === "off" || value === "allow" || value === "0") { return 0; }
+	if (value === "warn" || value === "1") { return 1; }
+	if (value === "error" || value === "deny" || value === "2") { return 2; }
 	return null;
 }
 
@@ -235,7 +235,7 @@ function ruleEntries(text: string): RuleEntry[] {
 			const offset = span.start + match.index;
 			const level = severity(match[4] ?? match[5] ?? match[6] ?? "");
 			const rule = match[1] ?? match[2] ?? match[3];
-			if (!isTopLevel(offset) || level === null || rule === undefined) return [];
+			if (!isTopLevel(offset) || level === null || rule === undefined) { return []; }
 			return [{ rule, severity: level, line: lineAt(text, offset) }];
 		});
 	});
@@ -270,7 +270,7 @@ function jsPlugins(text: string): ListEntry[] {
 		const isTopLevel = topLevel(text, span);
 		const entries: ListEntry[] = [];
 		for (let index = span.start; index < span.end; index += 1) {
-			if (!isTopLevel(index)) continue;
+			if (!isTopLevel(index)) { continue; }
 			const char = text[index];
 			if (char === "{") {
 				const end = closingBracket(text, index);
@@ -278,7 +278,7 @@ function jsPlugins(text: string): ListEntry[] {
 				const name = stringProperty(element, "name");
 				const specifier = stringProperty(element, "specifier");
 				const value = name ?? specifier;
-				if (value !== undefined) entries.push({ value, line: lineAt(text, index) });
+				if (value !== undefined) { entries.push({ value, line: lineAt(text, index) }); }
 				index = end;
 			} else if (char === '"' || char === "'") {
 				const end = text.indexOf(char, index + 1);
@@ -293,10 +293,10 @@ function jsPlugins(text: string): ListEntry[] {
 /** Multiset difference: the entries of `after` beyond those in `before`, compared by `key`. */
 function addedEntries<T>(before: ReadonlyArray<T>, after: ReadonlyArray<T>, key: (entry: T) => string): T[] {
 	const counts = new Map<string, number>();
-	for (const entry of before) counts.set(key(entry), (counts.get(key(entry)) ?? 0) + 1);
+	for (const entry of before) { counts.set(key(entry), (counts.get(key(entry)) ?? 0) + 1); }
 	return after.filter((entry) => {
 		const remaining = counts.get(key(entry)) ?? 0;
-		if (remaining > 0) counts.set(key(entry), remaining - 1);
+		if (remaining > 0) { counts.set(key(entry), remaining - 1); }
 		return remaining === 0;
 	});
 }
@@ -314,7 +314,7 @@ export function configWeakenings(file: string, beforeText: string, afterText: st
 	const reported = new Set<string>();
 	for (const entry of added) {
 		const strongest = Math.max(-1, ...beforeRules.filter((old) => old.rule === entry.rule).map((old) => old.severity));
-		if (reported.has(entry.rule) || (entry.severity > 0 && entry.severity >= strongest)) continue;
+		if (reported.has(entry.rule) || (entry.severity > 0 && entry.severity >= strongest)) { continue; }
 		reported.add(entry.rule);
 		const to = SEVERITY_NAMES[entry.severity] ?? "off";
 		const was = SEVERITY_NAMES[strongest] ?? "error";
@@ -325,8 +325,8 @@ export function configWeakenings(file: string, beforeText: string, afterText: st
 		findings.push({ file, line: entry.line, check: "rule-weakened", message });
 	}
 	for (const entry of removed) {
-		if (reported.has(entry.rule) || entry.severity === 0) continue;
-		if (added.some((replacement) => replacement.rule === entry.rule && replacement.severity >= entry.severity)) continue;
+		if (reported.has(entry.rule) || entry.severity === 0) { continue; }
+		if (added.some((replacement) => replacement.rule === entry.rule && replacement.severity >= entry.severity)) { continue; }
 		reported.add(entry.rule);
 		findings.push({
 			file,
@@ -344,7 +344,7 @@ export function configWeakenings(file: string, beforeText: string, afterText: st
 }
 
 function baseText(root: string, commit: string | undefined, path: string): string {
-	if (commit === undefined) return "";
+	if (commit === undefined) { return ""; }
 	const result = git(root, ["show", `${commit}:${path}`]);
 	return result.status === 0 ? result.stdout : "";
 }
@@ -361,7 +361,7 @@ export function checkIntegrity(options: IntegrityOptions): IntegrityResult {
 	const findings: IntegrityFinding[] = [];
 	for (const change of changes.files) {
 		findings.push(...addedUnexplainedDirectives(change));
-		if (!isOxlintConfig(change.path) && !(change.oldPath !== undefined && isOxlintConfig(change.oldPath))) continue;
+		if (!isOxlintConfig(change.path) && !(change.oldPath !== undefined && isOxlintConfig(change.oldPath))) { continue; }
 		const before = change.status === "added" ? "" : baseText(changes.root, changes.baseCommit, change.oldPath ?? change.path);
 		const after = change.status === "deleted" ? "" : readFileSync(join(changes.root, change.path), "utf8");
 		findings.push(...configWeakenings(change.path, before, after));

@@ -16,10 +16,10 @@ export function collectXStateImports(program: ESTree.Program, source: string): X
 	const named = new Map<string, string>();
 	const namespaces = new Set<string>();
 	for (const statement of program.body) {
-		if (statement.type !== "ImportDeclaration" || statement.source.value !== source || statement.importKind === "type") continue;
+		if (statement.type !== "ImportDeclaration" || statement.source.value !== source || statement.importKind === "type") { continue; }
 		for (const specifier of statement.specifiers) {
-			if (specifier.type === "ImportNamespaceSpecifier") namespaces.add(specifier.local.name);
-			else if (specifier.type === "ImportSpecifier" && specifier.importKind !== "type") named.set(specifier.local.name, importedName(specifier));
+			if (specifier.type === "ImportNamespaceSpecifier") { namespaces.add(specifier.local.name); }
+			else if (specifier.type === "ImportSpecifier" && specifier.importKind !== "type") { named.set(specifier.local.name, importedName(specifier)); }
 		}
 	}
 	return { named, namespaces };
@@ -36,7 +36,7 @@ export function importsXState(program: ESTree.Program): boolean {
 
 /** The XState export a callee reads (`createMachine`, `xstate.createMachine`), or null. */
 export function importedCallee(callee: ESTree.Node, imports: XStateImports): string | null {
-	if (callee.type === "Identifier") return imports.named.get(callee.name) ?? null;
+	if (callee.type === "Identifier") { return imports.named.get(callee.name) ?? null; }
 	if (
 		callee.type === "MemberExpression" &&
 		!callee.computed &&

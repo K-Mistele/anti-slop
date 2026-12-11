@@ -16,7 +16,7 @@ const defaultMaxStatements = 30;
 const defaultMaxLines = 80;
 
 function isCountedStatement(node: ESTree.Node): boolean {
-	if (node.type === "BlockStatement" || node.type === "EmptyStatement") return false;
+	if (node.type === "BlockStatement" || node.type === "EmptyStatement") { return false; }
 	return (
 		node.type.endsWith("Statement") ||
 		node.type === "VariableDeclaration" ||
@@ -37,8 +37,8 @@ function measure(root: ESTree.Node): OwnSize {
 	const pending: Array<ESTree.Node> = [...childNodes(root)];
 	while (pending.length > 0) {
 		const node = pending.pop();
-		if (node === undefined) break;
-		if (isCountedStatement(node)) statements += 1;
+		if (node === undefined) { break; }
+		if (isCountedStatement(node)) { statements += 1; }
 		if (isFunctionNode(node)) {
 			nestedLines += lineSpan(node) - 1;
 			continue;
@@ -76,16 +76,16 @@ export const longFunctionRule = defineRule({
 	},
 	createOnce(context) {
 		const check = (node: FunctionNode) => {
-			if (node.body === null || node.body === undefined) return;
-			if (node.body.type !== "BlockStatement") return;
+			if (node.body === null || node.body === undefined) { return; }
+			if (node.body.type !== "BlockStatement") { return; }
 			const maxStatements = numberOption(context.options, "maxStatements", defaultMaxStatements);
 			const maxLines = numberOption(context.options, "maxLines", defaultMaxLines);
 			const { statements, nestedLines } = measure(node.body);
 			const lines = lineSpan(node) - nestedLines;
-			if (statements <= maxStatements && lines <= maxLines) return;
+			if (statements <= maxStatements && lines <= maxLines) { return; }
 			const sizes: Array<string> = [];
-			if (lines > maxLines) sizes.push(`${lines} lines (limit ${maxLines})`);
-			if (statements > maxStatements) sizes.push(`${statements} statements (limit ${maxStatements})`);
+			if (lines > maxLines) { sizes.push(`${lines} lines (limit ${maxLines})`); }
+			if (statements > maxStatements) { sizes.push(`${statements} statements (limit ${maxStatements})`); }
 			context.report({
 				loc: functionReportLoc(node, context.sourceCode),
 				messageId: "long",

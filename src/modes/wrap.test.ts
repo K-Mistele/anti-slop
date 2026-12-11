@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/global-console -- a test runner outside any Effect runtime
+// oxlint-disable effecttsgo/global-console, no-console -- a test runner outside any Effect runtime
 import assert from "node:assert/strict";
 
 import type { Plugin, RuleOptionsSchema } from "@oxlint/plugins";
@@ -90,4 +90,4 @@ for (const [name, run] of tests) {
 		console.error(error);
 	}
 }
-if (failed > 0) process.exit(1);
+if (failed > 0) { process.exit(1); }

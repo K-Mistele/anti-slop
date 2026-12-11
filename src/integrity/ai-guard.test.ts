@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/global-console -- a test script for a standalone CLI outside any Effect runtime
+// oxlint-disable effecttsgo/global-console, no-console -- a test script for a standalone CLI outside any Effect runtime
 import assert from "node:assert/strict";
 
 import { aiGuardFails, DROPPED_AI_GUARD_CHECKS, formatAiGuardReport, parseAiGuardReport } from "./ai-guard.ts";

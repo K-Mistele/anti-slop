@@ -36,11 +36,11 @@ export const noUnknownReturnsRule = defineRule({
     const resolvesToUnknown = (type: ESTree.TSType): boolean =>
       environment !== null &&
       resolvedTypeMatches(type, environment, (resolved, matches) => {
-        if (resolved.type === "TSUnknownKeyword") return true;
+        if (resolved.type === "TSUnknownKeyword") { return true; }
         if (resolved.type === "TSParenthesizedType") {
           return matches(resolved.typeAnnotation);
         }
-        if (resolved.type === "TSUnionType") return resolved.types.some(matches);
+        if (resolved.type === "TSUnionType") { return resolved.types.some(matches); }
         if (
           resolved.type !== "TSTypeReference" ||
           resolved.typeName.type !== "Identifier" ||
@@ -55,8 +55,8 @@ export const noUnknownReturnsRule = defineRule({
 
     const checkReturnType = (node: FunctionWithReturnType) => {
       const annotation = node.returnType;
-      if (annotation === null || annotation === undefined) return;
-      if (!resolvesToUnknown(annotation.typeAnnotation)) return;
+      if (annotation === null || annotation === undefined) { return; }
+      if (!resolvesToUnknown(annotation.typeAnnotation)) { return; }
       context.report({ node: annotation.typeAnnotation, messageId: "unknownReturn" });
     };
 

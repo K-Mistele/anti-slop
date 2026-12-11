@@ -39,9 +39,9 @@ export const noMultipleXStateHooksRule = defineRule({
 		return {
 			CallExpression(node) {
 				const hook = importedCallee(node.callee, imports);
-				if (hook === null || !actorHooks.has(hook)) return;
+				if (hook === null || !actorHooks.has(hook)) { return; }
 				const owner = enclosingFunction(node);
-				if (owner === null) return;
+				if (owner === null) { return; }
 				const first = firstHook.get(owner);
 				if (first === undefined) {
 					firstHook.set(owner, hook);

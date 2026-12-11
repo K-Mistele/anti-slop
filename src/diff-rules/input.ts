@@ -40,12 +40,12 @@ const STATUS_LETTER: Record<FileChange["status"], string> = {
 export function renderSummary(change: ChangeSet, history: HistorySummary, options: InputOptions): string {
   const lines: string[] = ["# Change set", ""];
   lines.push(`Purpose: ${options.purpose ?? "(not stated)"}`);
-  if (change.branch !== undefined) lines.push(`Branch: ${change.branch}`);
+  if (change.branch !== undefined) { lines.push(`Branch: ${change.branch}`); }
   lines.push(`Base: ${change.baseLabel}${change.baseCommit === undefined ? "" : ` (${change.baseCommit.slice(0, 12)})`}`);
   lines.push(`Scope: ${change.mode === "full" ? "commits since the base plus uncommitted changes" : change.mode}`);
   if (change.commits.length > 0) {
     lines.push("", "Commits in this change, newest first:");
-    for (const commit of change.commits) lines.push(`- ${commit.subject}`);
+    for (const commit of change.commits) { lines.push(`- ${commit.subject}`); }
   }
 
   const added = change.files.reduce((sum, file) => sum + file.added, 0);
@@ -67,18 +67,18 @@ export function renderSummary(change: ChangeSet, history: HistorySummary, option
     lines.push("", `History before this change (recent commit subjects per file; commits among the last ${history.window}):`);
     for (const [path, file] of histories) {
       lines.push(`${path} (${file.recentCommits} of the last ${history.window} commits):`);
-      for (const subject of file.subjects) lines.push(`  - ${subject}`);
+      for (const subject of file.subjects) { lines.push(`  - ${subject}`); }
     }
   }
   if (history.coChanges.length > 0) {
     lines.push("", `Touched files that changed together in the last ${history.window} commits:`);
-    for (const pair of history.coChanges) lines.push(`${pair.left} <-> ${pair.right}: ${pair.commits} commits`);
+    for (const pair of history.coChanges) { lines.push(`${pair.left} <-> ${pair.right}: ${pair.commits} commits`); }
   }
   return lines.join("\n");
 }
 
 function truncatePatch(patch: string, maxChars: number): string {
-  if (patch.length <= maxChars) return patch;
+  if (patch.length <= maxChars) { return patch; }
   return `${patch.slice(0, maxChars)}\n... [diff truncated: ${patch.length - maxChars} more characters]\n`;
 }
 
@@ -101,7 +101,7 @@ export function buildInputs(change: ChangeSet, history: HistorySummary, options:
     current.push(file);
     size += length;
   }
-  if (current.length > 0) groups.push(current);
+  if (current.length > 0) { groups.push(current); }
 
   return groups.map((group, index) => {
     const header =

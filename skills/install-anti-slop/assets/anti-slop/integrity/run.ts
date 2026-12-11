@@ -10,7 +10,7 @@
 //
 // Exit codes: 0 nothing weakened, 1 a check was weakened, 2 the comparison could not run.
 
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/process-env -- a standalone CLI outside any Effect runtime, so Effect's platform services and logger do not apply
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/process-env -- a standalone CLI outside any Effect runtime, so Effect's platform services and logger do not apply
 
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -40,8 +40,8 @@ function format(finding: IntegrityFinding): string {
 }
 
 function parseBase(args: ReadonlyArray<string>): string | undefined {
-	if (args.length === 0) return process.env.ANTI_SLOP_BASE || undefined;
-	if (args.length === 2 && args[0] === "--base" && args[1] !== undefined) return args[1];
+	if (args.length === 0) { return process.env.ANTI_SLOP_BASE || undefined; }
+	if (args.length === 2 && args[0] === "--base" && args[1] !== undefined) { return args[1]; }
 	throw new Error(USAGE);
 }
 
@@ -62,15 +62,15 @@ function run(args: ReadonlyArray<string>): number {
 		maxBuffer: 64 * 1024 * 1024,
 		stdio: ["ignore", "pipe", "inherit"],
 	});
-	if (aiGuard.error !== undefined) throw aiGuard.error;
-	if ((aiGuard.status ?? 2) >= 2) throw new Error(`ai-guard integrity exited with ${aiGuard.status ?? aiGuard.signal}`);
+	if (aiGuard.error !== undefined) { throw aiGuard.error; }
+	if ((aiGuard.status ?? 2) >= 2) { throw new Error(`ai-guard integrity exited with ${aiGuard.status ?? aiGuard.signal}`); }
 	const aiGuardReport = parseAiGuardReport(aiGuard.stdout);
 	console.log(formatAiGuardReport({ ...aiGuardReport, baseRef: result.baseLabel }).join("\n"));
 
 	const commit = result.baseCommit === undefined ? "" : ` (${result.baseCommit.slice(0, 12)})`;
 	console.log(`anti-slop integrity: compared with ${result.baseLabel}${commit}`);
-	if (result.findings.length === 0) console.log("  No weakened lint settings found.");
-	else console.log([`  ${result.findings.length} finding(s):`, ...result.findings.map(format)].join("\n"));
+	if (result.findings.length === 0) { console.log("  No weakened lint settings found."); }
+	else { console.log([`  ${result.findings.length} finding(s):`, ...result.findings.map(format)].join("\n")); }
 
 	return aiGuardFails(aiGuardReport) || result.findings.length > 0 ? 1 : 0;
 }

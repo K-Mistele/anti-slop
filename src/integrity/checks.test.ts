@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/process-env -- tests a standalone CLI outside any Effect runtime against real git repositories
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/process-env -- tests a standalone CLI outside any Effect runtime against real git repositories
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -21,7 +21,7 @@ function sh(cwd: string, ...args: string[]): string {
 		cwd,
 		encoding: "utf8",
 	});
-	if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+	if (result.status !== 0) { throw new Error(`git ${args.join(" ")}: ${result.stderr}`); }
 	return result.stdout.trim();
 }
 
@@ -37,7 +37,7 @@ function repo(files: Readonly<Record<string, ReadonlyArray<string>>>): string {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "anti-slop-integrity-")));
 	scratch.push(root);
 	sh(root, "init", "-q", "-b", "main");
-	for (const [path, lines] of Object.entries(files)) write(root, path, lines);
+	for (const [path, lines] of Object.entries(files)) { write(root, path, lines); }
 	sh(root, "add", "-A");
 	sh(root, "commit", "-q", "--allow-empty", "-m", "initial");
 	sh(root, "checkout", "-q", "-b", "feature");
@@ -253,5 +253,5 @@ for (const [name, run] of tests) {
 		console.error(error);
 	}
 }
-for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
-if (failed > 0) process.exit(1);
+for (const dir of scratch) { rmSync(dir, { recursive: true, force: true }); }
+if (failed > 0) { process.exit(1); }

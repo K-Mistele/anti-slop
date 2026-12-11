@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/process-env, effecttsgo/async-function, effecttsgo/new-promise -- drives the real oxlint CLI against scratch git repositories and a local decision-model server, outside any Effect runtime
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/process-env, effecttsgo/async-function, effecttsgo/new-promise -- drives the real oxlint CLI against scratch git repositories and a local decision-model server, outside any Effect runtime
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -35,7 +35,7 @@ function sh(cwd: string, ...args: string[]): string {
 		encoding: "utf8",
 		env: { ...process.env, ...GIT_ENV },
 	});
-	if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+	if (result.status !== 0) { throw new Error(`git ${args.join(" ")}: ${result.stderr}`); }
 	return result.stdout.trim();
 }
 
@@ -296,9 +296,11 @@ async function decisionServer(): Promise<{ readonly url: string; readonly snippe
 			response.end(JSON.stringify({ model: "jev-test", answers, usage: { input_tokens: 0, output_tokens: 0 } }));
 		});
 	});
-	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	await new Promise<void>((resolve) => {
+		server.listen(0, "127.0.0.1", resolve);
+	});
 	const address = server.address();
-	if (address === null || typeof address === "string") throw new Error("the decision server did not bind a port");
+	if (address === null || typeof address === "string") { throw new Error("the decision server did not bind a port"); }
 	return { url: `http://127.0.0.1:${address.port}`, snippets, close: () => server.close() };
 }
 
@@ -354,5 +356,5 @@ for (const [name, run] of tests) {
 		console.error(error);
 	}
 }
-for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
-if (failed > 0) process.exit(1);
+for (const dir of scratch) { rmSync(dir, { recursive: true, force: true }); }
+if (failed > 0) { process.exit(1); }

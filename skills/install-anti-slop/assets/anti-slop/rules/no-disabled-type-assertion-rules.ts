@@ -20,7 +20,7 @@ function normalizeRuleName(rule: string): string {
 /** The rule names a disable directive lists, or null when the comment is not a disable directive. */
 function directiveRules(value: string): readonly string[] | null {
   const match = directivePattern.exec(value);
-  if (match === null) return null;
+  if (match === null) { return null; }
   const list = (match[1] ?? "").split(/\s--\s|\s--$/u)[0] ?? "";
   return list
     .split(",")
@@ -29,9 +29,9 @@ function directiveRules(value: string): readonly string[] | null {
 }
 
 function configuredAdditionalRules(option: unknown): readonly string[] {
-  if (typeof option !== "object" || option === null || !("additionalRules" in option)) return [];
+  if (typeof option !== "object" || option === null || !("additionalRules" in option)) { return []; }
   const { additionalRules } = option;
-  if (!Array.isArray(additionalRules)) return [];
+  if (!Array.isArray(additionalRules)) { return []; }
   return additionalRules.filter((rule): rule is string => typeof rule === "string").map(normalizeRuleName);
 }
 
@@ -69,13 +69,13 @@ export const noDisabledTypeAssertionRulesRule = defineRule({
         ]);
         for (const comment of context.sourceCode.getAllComments()) {
           const rules = directiveRules(comment.value);
-          if (rules === null) continue;
+          if (rules === null) { continue; }
           if (rules.length === 0) {
             context.report({ node: comment, messageId: "disabledEverything" });
             continue;
           }
           for (const rule of rules) {
-            if (!typeAssertionRules.has(rule)) continue;
+            if (!typeAssertionRules.has(rule)) { continue; }
             context.report({ node: comment, messageId: "disabledRule", data: { rule } });
           }
         }

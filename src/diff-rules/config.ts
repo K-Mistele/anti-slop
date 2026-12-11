@@ -115,32 +115,33 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 function optionalString(raw: Record<string, unknown>, key: string): string | undefined {
   const value = raw[key];
-  if (value === undefined) return undefined;
-  if (typeof value !== "string" || value.trim().length === 0) fail(`${key} must be a non-empty string`);
+  if (value === undefined) { return undefined; }
+  if (typeof value !== "string" || value.trim().length === 0) { fail(`${key} must be a non-empty string`); }
   return value;
 }
 
 function positiveInteger(raw: Record<string, unknown>, key: string, fallback: number): number {
   const value = raw[key];
-  if (value === undefined) return fallback;
+  if (value === undefined) { return fallback; }
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
     fail(`${key} must be a positive integer`);
   }
   return value;
 }
 
+const isNonEmptyStringList = (value: unknown): value is ReadonlyArray<string> =>
+  Array.isArray(value) && value.every((item) => typeof item === "string" && item.length > 0);
+
 function stringList(raw: Record<string, unknown>, key: string): ReadonlyArray<string> {
   const value = raw[key];
-  if (value === undefined) return [];
-  if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && item.length > 0)) {
-    fail(`${key} must be a list of non-empty strings`);
-  }
+  if (value === undefined) { return []; }
+  if (!isNonEmptyStringList(value)) { fail(`${key} must be a list of non-empty strings`); }
   return value;
 }
 
 function checkRule(rule: Record<string, unknown>, label: string): DiffRule {
   const { id, question, message, cutoff, severity } = rule;
-  if (typeof id !== "string" || id.length === 0) fail(`${label}: id must be a non-empty string`);
+  if (typeof id !== "string" || id.length === 0) { fail(`${label}: id must be a non-empty string`); }
   if (typeof question !== "string" || question.trim().length === 0) {
     fail(`rule "${id}": question must be a non-empty string`);
   }
@@ -150,7 +151,7 @@ function checkRule(rule: Record<string, unknown>, label: string): DiffRule {
   if (typeof cutoff !== "number" || !(cutoff >= 0 && cutoff <= 1)) {
     fail(`rule "${id}": cutoff must be a number from 0 to 1`);
   }
-  if (severity !== "warn" && severity !== "error") fail(`rule "${id}": severity must be "warn" or "error"`);
+  if (severity !== "warn" && severity !== "error") { fail(`rule "${id}": severity must be "warn" or "error"`); }
   return { id, question, message, cutoff, severity };
 }
 
@@ -163,36 +164,36 @@ export function resolveRules(
   const byId = new Map<string, DiffRule>(defaults.map((rule) => [rule.id, rule]));
   const seen = new Set<string>();
   entries.forEach((entry, index) => {
-    if (!isRecord(entry)) fail(`rules[${index}] must be an object`);
+    if (!isRecord(entry)) { fail(`rules[${index}] must be an object`); }
     const id = entry.id;
-    if (typeof id !== "string" || id.length === 0) fail(`rules[${index}].id must be a non-empty string`);
-    if (seen.has(id)) fail(`rule id "${id}" is listed more than once`);
+    if (typeof id !== "string" || id.length === 0) { fail(`rules[${index}].id must be a non-empty string`); }
+    if (seen.has(id)) { fail(`rule id "${id}" is listed more than once`); }
     seen.add(id);
     const base = byId.get(id);
     byId.set(id, checkRule({ ...base, ...entry }, `rules[${index}]`));
   });
   for (const id of disable) {
-    if (!byId.has(id)) fail(`disable lists unknown rule "${id}"`);
+    if (!byId.has(id)) { fail(`disable lists unknown rule "${id}"`); }
     byId.delete(id);
   }
   return [...byId.values()];
 }
 
 export function resolveConfig(raw: unknown): ResolvedConfig {
-  if (raw === undefined) raw = {};
-  if (!isRecord(raw)) fail("the config must export an object");
+  if (raw === undefined) { raw = {}; }
+  if (!isRecord(raw)) { fail("the config must export an object"); }
   const backend = raw.backend;
   if (backend !== undefined && !BACKEND_NAMES.some((name) => name === backend)) {
     fail(`backend must be one of ${BACKEND_NAMES.join(", ")}`);
   }
   const ci = raw.ci ?? "skip";
-  if (ci !== "skip" && ci !== "fail") fail('ci must be "skip" or "fail"');
+  if (ci !== "skip" && ci !== "fail") { fail('ci must be "skip" or "fail"'); }
   const defaultExcludes = raw.defaultExcludes ?? true;
-  if (typeof defaultExcludes !== "boolean") fail("defaultExcludes must be a boolean");
+  if (typeof defaultExcludes !== "boolean") { fail("defaultExcludes must be a boolean"); }
   const longContext = raw.longContext ?? false;
-  if (typeof longContext !== "boolean") fail("longContext must be a boolean");
+  if (typeof longContext !== "boolean") { fail("longContext must be a boolean"); }
   const rules = raw.rules ?? [];
-  if (!Array.isArray(rules)) fail("rules must be a list");
+  if (!Array.isArray(rules)) { fail("rules must be a list"); }
   return {
     backend: BACKEND_NAMES.find((name) => name === backend),
     ci,
@@ -218,9 +219,9 @@ export async function loadConfig(cwd: string, path?: string): Promise<ResolvedCo
       : isAbsolute(path)
         ? path
         : resolve(cwd, path);
-  if (file === undefined) return resolveConfig({});
-  if (!existsSync(file)) fail(`${file} does not exist`);
-  if (extname(file) === ".json") return resolveConfig(JSON.parse(readFileSync(file, "utf8")));
+  if (file === undefined) { return resolveConfig({}); }
+  if (!existsSync(file)) { fail(`${file} does not exist`); }
+  if (extname(file) === ".json") { return resolveConfig(JSON.parse(readFileSync(file, "utf8"))); }
   const module: unknown = await import(pathToFileURL(file).href);
   return resolveConfig(isRecord(module) ? module.default : undefined);
 }

@@ -1,10 +1,11 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/process-env, effecttsgo/async-function, effecttsgo/prefer-schema-over-json -- tests a standalone CLI outside any Effect runtime against real git repositories
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/process-env, effecttsgo/async-function, effecttsgo/prefer-schema-over-json -- tests a standalone CLI outside any Effect runtime against real git repositories
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import { runDiffRules, type RunOptions } from "./runner.ts";
 
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
@@ -24,7 +25,7 @@ const tempDir = (prefix: string): string => {
 
 function sh(cwd: string, ...args: string[]): void {
   const result = spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+  if (result.status !== 0) { throw new Error(`git ${args.join(" ")}: ${result.stderr}`); }
 }
 
 function write(root: string, path: string, content: string): void {
@@ -141,7 +142,9 @@ test("nothing firing exits 0 even with --fail, and --json reports every rule", a
   ]);
   const result = await runDiffRules(options(fx, { fail: true, json: true }));
   assert.equal(result.exitCode, 0);
-  const report = JSON.parse(result.stdout) as { findings: Array<{ id: string; fired: boolean; probability: number }>; backend: string; base: string };
+  const report = z
+    .object({ findings: z.array(z.object({ id: z.string(), fired: z.boolean(), probability: z.number() })), backend: z.string(), base: z.string() })
+    .parse(JSON.parse(result.stdout));
   assert.equal(report.backend, "command");
   assert.equal(report.base, "main");
   assert.deepEqual(report.findings.map((finding) => [finding.id, finding.fired]), [["smell-a", false], ["smell-b", false]]);
@@ -238,7 +241,7 @@ test("run.ts runs under plain Node with the vendored files only", async () => {
     { cwd: fx.root, encoding: "utf8", env: { ...process.env, TYPESAFE_API_KEY: "" } },
   );
   assert.equal(cli.status, 1, cli.stderr);
-  const report = JSON.parse(cli.stdout) as { findings: Array<{ fired: boolean }> };
+  const report = z.object({ findings: z.array(z.object({ fired: z.boolean() })) }).parse(JSON.parse(cli.stdout));
   assert.deepEqual(report.findings.map((finding) => finding.fired), [true, true]);
   const usage = spawnSync(process.execPath, [run, "--bogus"], { cwd: fx.root, encoding: "utf8" });
   assert.equal(usage.status, 2);
@@ -272,5 +275,5 @@ for (const [name, run] of tests) {
     console.error(error);
   }
 }
-for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
-if (failed > 0) process.exit(1);
+for (const dir of scratch) { rmSync(dir, { recursive: true, force: true }); }
+if (failed > 0) { process.exit(1); }

@@ -23,11 +23,11 @@ const serviceCarrierTypes: ReadonlyMap<EffectModule, string> = new Map<EffectMod
 
 /** The carrier module of a `Module.Type<...>` reference, or null. */
 function carrierModule(type: ESTree.TSType, names: EffectModuleNames): EffectModule | null {
-	if (type.type !== "TSTypeReference" || type.typeName.type !== "TSQualifiedName") return null;
+	if (type.type !== "TSTypeReference" || type.typeName.type !== "TSQualifiedName") { return null; }
 	const { left, right } = type.typeName;
-	if (left.type !== "Identifier") return null;
+	if (left.type !== "Identifier") { return null; }
 	for (const [module, typeName] of serviceCarrierTypes) {
-		if (right.name === typeName && (names.get(module)?.has(left.name) ?? false)) return module;
+		if (right.name === typeName && (names.get(module)?.has(left.name) ?? false)) { return module; }
 	}
 	return null;
 }
@@ -47,9 +47,9 @@ function parameterType(parameter: ESTree.ParamPattern): ESTree.TSType | null {
 /** Whether an expression is a Layer constructor call or a pipe of Layer combinators. */
 function isLayerExpression(node: ESTree.Node, names: EffectModuleNames): boolean {
 	const expression = unwrapNode(node);
-	if (moduleCallName(expression, names, "Layer") !== null) return true;
+	if (moduleCallName(expression, names, "Layer") !== null) { return true; }
 	const receiver = pipeReceiver(expression);
-	if (receiver === null || expression.type !== "CallExpression") return false;
+	if (receiver === null || expression.type !== "CallExpression") { return false; }
 	return isLayerExpression(receiver, names) || expression.arguments.some((step) => moduleCallName(unwrapNode(step), names, "Layer") !== null);
 }
 
@@ -58,7 +58,7 @@ const effectApiModules: readonly EffectModule[] = ["Context", "Effect", "Layer",
 /** A callback passed to an Effect API, such as `Effect.contextWith((context: Context.Context<R>) => ...)`, whose parameter type the API dictates. */
 function isEffectApiCallback(fn: ESTree.Node, names: EffectModuleNames): boolean {
 	const parent = fn.parent;
-	if (parent?.type !== "CallExpression" || !parent.arguments.some((argument) => argument === fn)) return false;
+	if (parent?.type !== "CallExpression" || !parent.arguments.some((argument) => argument === fn)) { return false; }
 	return effectApiModules.some((module) => moduleCallName(parent, names, module) !== null);
 }
 
@@ -67,8 +67,8 @@ type Signature = ESTree.ArrowFunctionExpression | ESTree.Function | ESTree.TSFun
 /** Whether the function is a layer combinator: it declares or evidently returns a Layer. */
 function returnsLayer(fn: Signature, names: EffectModuleNames): boolean {
 	const returnType = fn.returnType?.typeAnnotation;
-	if (returnType !== undefined && carrierModule(returnType, names) === "Layer") return true;
-	if (fn.type === "ArrowFunctionExpression" && fn.body.type !== "BlockStatement") return isLayerExpression(fn.body, names);
+	if (returnType !== undefined && carrierModule(returnType, names) === "Layer") { return true; }
+	if (fn.type === "ArrowFunctionExpression" && fn.body.type !== "BlockStatement") { return isLayerExpression(fn.body, names); }
 	return false;
 }
 
@@ -88,7 +88,7 @@ export const noServiceParametersRule = defineRule({
 		},
 	},
 	create(context) {
-		if (isTestFile(context.filename)) return {};
+		if (isTestFile(context.filename)) { return {}; }
 		const names = collectEffectModuleNames(context.sourceCode.ast);
 		const services = new Set<string>();
 		walk(context.sourceCode.ast, (node) => {
@@ -99,18 +99,18 @@ export const noServiceParametersRule = defineRule({
 		});
 
 		const check = (fn: Signature) => {
-			if (isEffectApiCallback(fn, names)) return;
+			if (isEffectApiCallback(fn, names)) { return; }
 			for (const parameter of fn.params) {
 				const type = parameterType(parameter);
-				if (type === null) continue;
+				if (type === null) { continue; }
 				const carrier = carrierModule(type, names);
 				if (carrier !== null) {
-					if (carrier === "Layer" && returnsLayer(fn, names)) continue;
+					if (carrier === "Layer" && returnsLayer(fn, names)) { continue; }
 					context.report({ node: parameter, messageId: "carrierParameter", data: { type: context.sourceCode.getText(type.type === "TSTypeReference" ? type.typeName : type) } });
 					continue;
 				}
 				const service = serviceClassName(type, services);
-				if (service !== null) context.report({ node: parameter, messageId: "serviceParameter", data: { type: service } });
+				if (service !== null) { context.report({ node: parameter, messageId: "serviceParameter", data: { type: service } }); }
 			}
 		};
 

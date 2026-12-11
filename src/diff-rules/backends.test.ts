@@ -1,12 +1,12 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/async-function, effecttsgo/prefer-schema-over-json, effecttsgo/new-promise -- tests a standalone CLI outside any Effect runtime with Node built-ins, a local HTTP server and child processes
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/async-function, effecttsgo/prefer-schema-over-json, effecttsgo/new-promise -- tests a standalone CLI outside any Effect runtime with Node built-ins, a local HTTP server and child processes
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingHttpHeaders } from "node:http";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import {
   NO_JUDGE_CREDENTIALS,
   chooseBackend,
@@ -55,12 +55,18 @@ async function mockServer(replies: Reply[]): Promise<{ url: string; requests: Ca
       response.end(typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body));
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (address === null || typeof address === "string") { throw new Error("the mock server did not bind a port"); }
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `http://127.0.0.1:${address.port}`,
     requests,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      }),
   };
 }
 
@@ -235,12 +241,14 @@ test("llm judge: posts a chat completion with the reply's JSON schema and conver
     const [request] = server.requests;
     assert.equal(request?.url, "/v1/chat/completions");
     assert.equal(request?.headers.authorization, "Bearer sk-judge");
-    const body = request?.body as {
-      model: string;
-      temperature: number;
-      response_format: unknown;
-      messages: Array<{ role: string; content: string }>;
-    };
+    const body = z
+      .object({
+        model: z.string(),
+        temperature: z.number(),
+        response_format: z.unknown(),
+        messages: z.array(z.object({ role: z.string(), content: z.string() })),
+      })
+      .parse(request?.body);
     assert.equal(body.model, "judge-model");
     assert.equal(body.temperature, 0);
     assert.deepEqual(body.response_format, {
@@ -257,7 +265,7 @@ test("llm judge: posts a chat completion with the reply's JSON schema and conver
 test("llm judge: structuredOutputs false asks for a json_object only", async () => {
   await withServer([chatReply(verdicts)], async (server) => {
     await compatible(server.url, { structuredOutputs: false }).ask(rules, input("d"));
-    const body = server.requests[0]?.body as { response_format: unknown };
+    const body = z.object({ response_format: z.unknown() }).parse(server.requests[0]?.body);
     assert.deepEqual(body.response_format, { type: "json_object" });
     assert.equal(server.requests[0]?.headers.authorization, undefined);
   });
@@ -302,7 +310,7 @@ test("llm judge: the gateway target posts to the gateway's language-model endpoi
     assert.equal(request?.url, "/language-model");
     assert.equal(request?.headers.authorization, "Bearer gw-key");
     assert.equal(request?.headers["ai-language-model-id"], "openai/gpt-5-mini");
-    const body = request?.body as { responseFormat: unknown; temperature: number };
+    const body = z.object({ responseFormat: z.unknown(), temperature: z.number() }).parse(request?.body);
     assert.deepEqual(body.responseFormat, { type: "json", schema: judgeReplySchema(rules), name: "diff_rules" });
     assert.equal(body.temperature, 0);
   });
@@ -366,7 +374,7 @@ console.log(JSON.stringify({ probability: command[0].probability, errors }));
     );
     const result = spawnSync(process.execPath, [script], { cwd: dir, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    const out = JSON.parse(result.stdout) as { probability: number; errors: string[] };
+    const out = z.object({ probability: z.number(), errors: z.array(z.string()) }).parse(JSON.parse(result.stdout));
     assert.equal(out.probability, 0.9);
     assert.deepEqual(out.errors, [
       "the decision-model backend needs ai zod; install them with `npm install --save-dev ai zod`",
@@ -439,4 +447,4 @@ for (const [name, run] of tests) {
     console.error(error);
   }
 }
-if (failed > 0) process.exit(1);
+if (failed > 0) { process.exit(1); }

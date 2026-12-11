@@ -16,17 +16,17 @@ function collectInferTypeParameterNames(
 	visitorKeys: VisitorKeys,
 	names: Set<string>,
 ): void {
-	if (node.type === "TSInferType") names.add(node.typeParameter.name.name);
-	const record = node as unknown as Readonly<Record<string, unknown>>;
+	if (node.type === "TSInferType") { names.add(node.typeParameter.name.name); }
+	const record = new Map<string, unknown>(Object.entries(node));
 	for (const key of visitorKeys[node.type] ?? []) {
-		const value = record[key];
+		const value = record.get(key);
 		if (isNode(value)) {
 			collectInferTypeParameterNames(value, visitorKeys, names);
 			continue;
 		}
-		if (!Array.isArray(value)) continue;
+		if (!Array.isArray(value)) { continue; }
 		for (const child of value) {
-			if (isNode(child)) collectInferTypeParameterNames(child, visitorKeys, names);
+			if (isNode(child)) { collectInferTypeParameterNames(child, visitorKeys, names); }
 		}
 	}
 }

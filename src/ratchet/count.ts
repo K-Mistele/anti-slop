@@ -14,7 +14,7 @@
 //
 // It uses only Node built-ins and erasable type syntax, so Node runs it directly.
 
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/prefer-schema-over-json -- a standalone CLI outside any Effect runtime that reads oxlint's JSON report
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, no-console, effecttsgo/prefer-schema-over-json -- a standalone CLI outside any Effect runtime that reads oxlint's JSON report
 
 import { readFileSync } from "node:fs";
 
@@ -54,7 +54,7 @@ const reportedName = (rule: string): string => {
 
 const positiveInteger = (flag: string, value: string | undefined): number => {
 	const parsed = Number(value);
-	if (!Number.isInteger(parsed) || parsed < 1) throw usageError(`${flag} needs a positive integer`);
+	if (!Number.isInteger(parsed) || parsed < 1) { throw usageError(`${flag} needs a positive integer`); }
 	return parsed;
 };
 
@@ -71,13 +71,13 @@ function parseArgs(args: ReadonlyArray<string>): Options {
 			json = true;
 			continue;
 		}
-		if (value === undefined) throw usageError(`${flag ?? ""} needs a value`);
+		if (value === undefined) { throw usageError(`${flag ?? ""} needs a value`); }
 		index += 1;
-		if (flag === "--rule") rule = reportedName(value);
-		else if (flag === "--depth") depth = positiveInteger(flag, value);
-		else if (flag === "--area") area = value.replace(/^\.\//, "").replace(/\/+$/, "");
-		else if (flag === "--list") list = positiveInteger(flag, value);
-		else throw usageError(`unknown option ${flag ?? ""}`);
+		if (flag === "--rule") { rule = reportedName(value); }
+		else if (flag === "--depth") { depth = positiveInteger(flag, value); }
+		else if (flag === "--area") { area = value.replace(/^\.\//, "").replace(/\/+$/, ""); }
+		else if (flag === "--list") { list = positiveInteger(flag, value); }
+		else { throw usageError(`unknown option ${flag ?? ""}`); }
 	}
 	return { rule, depth, area, list, json };
 }
@@ -94,8 +94,8 @@ function readFindings(text: string): Finding[] {
 		throw new Error("stdin has no `diagnostics` list; pipe in `oxlint --format json`");
 	}
 	return report.diagnostics.flatMap((diagnostic): Finding[] => {
-		if (!isRecord(diagnostic) || typeof diagnostic.code !== "string" || typeof diagnostic.filename !== "string") return [];
-		const [label] = Array.isArray(diagnostic.labels) ? diagnostic.labels : [];
+		if (!isRecord(diagnostic) || typeof diagnostic.code !== "string" || typeof diagnostic.filename !== "string") { return []; }
+		const label: unknown = Array.isArray(diagnostic.labels) ? diagnostic.labels[0] : undefined;
 		const span = isRecord(label) && isRecord(label.span) ? label.span : {};
 		return [
 			{
@@ -126,7 +126,7 @@ const byCount = (counts: Map<string, number>): Array<[string, number]> =>
 	[...counts].sort(([a, countA], [b, countB]) => (countA === countB ? compareText(a, b) : countB - countA));
 
 const byLocation = (a: Finding, b: Finding): number => {
-	if (a.file !== b.file) return compareText(a.file, b.file);
+	if (a.file !== b.file) { return compareText(a.file, b.file); }
 	return a.line === b.line ? a.column - b.column : a.line - b.line;
 };
 
@@ -154,14 +154,14 @@ function count(findings: ReadonlyArray<Finding>, options: Options): string {
 		return JSON.stringify({
 			total: selected.length,
 			rules: Object.fromEntries(
-				byCount(totals).map(([rule, total]) => [rule, { total, areas: Object.fromEntries(byCount(rules.get(rule) ?? new Map())) }]),
+				byCount(totals).map(([rule, total]) => [rule, { total, areas: Object.fromEntries(byCount(rules.get(rule) ?? new Map<string, number>())) }]),
 			),
 		});
 	}
-	if (selected.length === 0) return `0 findings${options.rule === undefined ? "" : ` for ${options.rule}`}.`;
+	if (selected.length === 0) { return `0 findings${options.rule === undefined ? "" : ` for ${options.rule}`}.`; }
 	return byCount(totals)
 		.map(([rule, total]) => {
-			const areas = byCount(rules.get(rule) ?? new Map());
+			const areas = byCount(rules.get(rule) ?? new Map<string, number>());
 			const rows = areas.map(([area, n]) => `${String(n).padStart(6)}  ${area}`);
 			return [`${rule}: ${total} finding(s) in ${areas.length} area(s)`, ...rows].join("\n");
 		})

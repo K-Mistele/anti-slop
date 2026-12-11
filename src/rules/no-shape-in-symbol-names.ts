@@ -10,7 +10,7 @@ function containsForbiddenSymbolName(name: string): boolean {
 /** Return whether an identifier names a statically accessed member owned by another value. */
 function isBorrowedMemberName(node: ESTree.Node): boolean {
   const parent = node.parent;
-  if (parent === null || parent.type !== "MemberExpression") return false;
+  if (parent === null || parent.type !== "MemberExpression") { return false; }
   return parent.property === node && parent.computed === false;
 }
 
@@ -29,7 +29,7 @@ export const noForbiddenTermInSymbolNamesRule = defineRule({
   },
   createOnce(context) {
     const reportForbiddenSymbolName = (node: ESTree.Node & { name: string }) => {
-      if (!containsForbiddenSymbolName(node.name) || isBorrowedMemberName(node)) return;
+      if (!containsForbiddenSymbolName(node.name) || isBorrowedMemberName(node)) { return; }
       context.report({
         node,
         messageId: "forbiddenSymbolName",

@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/global-console -- a plain tsx test script outside any Effect runtime reports its result on the console
+// oxlint-disable effecttsgo/global-console, no-console -- a plain tsx test script outside any Effect runtime reports its result on the console
 import assert from "node:assert/strict";
 import type { ChangeSet, FileChange, HistorySummary } from "./git.ts";
 import { buildInputs, renderJudgePrompt } from "./input.ts";
@@ -72,9 +72,9 @@ test("truncates a file larger than the budget and caps the summary list", () => 
 
 test("the judge prompt lists every rule and the JSON contract", () => {
   const [input] = buildInputs(changeOf([file("a.ts", 100)]), history, { maxChunkChars: 1000, maxSummaryFiles: 10 });
-  if (input === undefined) throw new Error("no input");
+  if (input === undefined) { throw new Error("no input"); }
   const prompt = renderJudgePrompt(defaultDiffRules, input);
-  for (const rule of defaultDiffRules) assert.ok(prompt.includes(`- ${rule.id}: ${rule.question}`));
+  for (const rule of defaultDiffRules) { assert.ok(prompt.includes(`- ${rule.id}: ${rule.question}`)); }
   assert.match(prompt, /"violation":true,"confidence"/);
   assert.ok(prompt.endsWith(input.text));
 });
@@ -90,4 +90,4 @@ for (const [name, run] of tests) {
     console.error(error);
   }
 }
-if (failed > 0) process.exit(1);
+if (failed > 0) { process.exit(1); }

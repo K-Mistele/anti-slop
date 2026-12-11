@@ -5,14 +5,14 @@ function resolveVariable(sourceCode: SourceCode, identifier: ESTree.IdentifierRe
 	let scope: Scope | null = sourceCode.getScope(identifier)
 	while (scope !== null) {
 		const variable = scope.set.get(identifier.name)
-		if (variable !== undefined) return variable
+		if (variable !== undefined) { return variable }
 		scope = scope.upper
 	}
 	return null
 }
 
 function variableDeclarator(variable: Variable): ESTree.VariableDeclarator | null {
-	if (variable.defs.length !== 1) return null
+	if (variable.defs.length !== 1) { return null }
 	const [definition] = variable.defs
 	return definition?.type === 'Variable' && definition.node.type === 'VariableDeclarator' ? definition.node : null
 }
@@ -49,11 +49,11 @@ function isEffectProvideServiceCall(node: ESTree.CallExpression, effectNamespace
 
 function directlyYieldedService(sourceCode: SourceCode, expression: ESTree.Expression): ESTree.Expression | null {
 	const value = unwrapExpression(expression)
-	if (value.type !== 'Identifier') return null
+	if (value.type !== 'Identifier') { return null }
 	const variable = resolveVariable(sourceCode, value)
-	if (variable === null) return null
+	if (variable === null) { return null }
 	const declarator = variableDeclarator(variable)
-	if (declarator?.init === null || declarator?.init === undefined) return null
+	if (declarator?.init === null || declarator?.init === undefined) { return null }
 	const initializer = unwrapExpression(declarator.init)
 	return initializer.type === 'YieldExpression' && initializer.delegate && initializer.argument !== null
 		? unwrapExpression(initializer.argument)
@@ -87,7 +87,7 @@ export const noReprovideAmbientServiceRule = defineRule({
 					return
 				}
 
-				if (node.source.value !== 'effect/Effect') return
+				if (node.source.value !== 'effect/Effect') { return }
 				for (const specifier of node.specifiers) {
 					if (specifier.type === 'ImportNamespaceSpecifier' || specifier.type === 'ImportDefaultSpecifier') {
 						effectNamespaces.add(specifier.local.name)
@@ -95,7 +95,7 @@ export const noReprovideAmbientServiceRule = defineRule({
 				}
 			},
 			CallExpression(node) {
-				if (!isEffectProvideServiceCall(node, effectNamespaces) || node.arguments.length < 2) return
+				if (!isEffectProvideServiceCall(node, effectNamespaces) || node.arguments.length < 2) { return }
 				const serviceArgument = node.arguments.at(-2)
 				const implementationArgument = node.arguments.at(-1)
 				if (
@@ -108,9 +108,9 @@ export const noReprovideAmbientServiceRule = defineRule({
 				}
 
 				const yieldedService = directlyYieldedService(context.sourceCode, implementationArgument)
-				if (yieldedService === null) return
+				if (yieldedService === null) { return }
 				const requestedService = unwrapExpression(serviceArgument)
-				if (context.sourceCode.getText(yieldedService) !== context.sourceCode.getText(requestedService)) return
+				if (context.sourceCode.getText(yieldedService) !== context.sourceCode.getText(requestedService)) { return }
 
 				context.report({
 					node,

@@ -74,8 +74,8 @@ Without `--skill`, `npx skills add K-Mistele/anti-slop` lets you pick from all o
 git clone --depth 1 https://github.com/K-Mistele/anti-slop /tmp/anti-slop
 mkdir -p tools/oxlint && cp -R /tmp/anti-slop/src tools/oxlint/anti-slop
 npm install --save-dev --save-exact oxlint@1.96.0 @oxlint/plugins@1.96.0 @interfere/landmines@0.1.0
-npm install --save-dev --save-exact eslint-plugin-ai-guard@1.4.8 @typescript-eslint/parser@8.73.0
-npm install --save-dev --save-exact @effect/tsgo@0.74.4 tsrs@7.1.0-beta.tsrs8 @enfect/oxlint@0.10.1 # Effect repositories only
+npm install --save-dev --save-exact eslint-plugin-ai-guard@1.4.8 @typescript-eslint/parser@8.73.0 tsrs@7.1.0-beta.tsrs8
+npm install --save-dev --save-exact @effect/tsgo@0.74.4 @enfect/oxlint@0.10.1 # Effect repositories only
 npm install --save-dev --save-exact oxlint-plugin-effect@0.32.4 # Effect 4.1 or later only
 ```
 
@@ -110,6 +110,34 @@ export default defineConfig({
     complexity: ["warn", { max: 15 }],
     // `value!` is an assertion the type-assertion rules don't see; narrow with a check instead.
     "typescript/no-non-null-assertion": "error",
+    // Adopted from cloudflare/oxlint-config, with its options. The typescript/no-unsafe-*,
+    // switch-exhaustiveness-check, no-misused-promises, and return-await rules are type-aware.
+    eqeqeq: "error",
+    curly: "error",
+    "prefer-const": "error",
+    "no-var": "error",
+    "no-self-compare": "error",
+    "no-useless-assignment": "error",
+    "preserve-caught-error": "error",
+    "no-promise-executor-return": "error",
+    "no-fallthrough": "error",
+    "array-callback-return": "error",
+    "no-empty": "error",
+    "no-warning-comments": ["error", { terms: ["@nocommit"] }],
+    "no-console": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { allowDefaultCaseForExhaustiveSwitch: true, considerDefaultExhaustiveForUnions: true },
+    ],
+    "typescript/no-misused-promises": "error",
+    "typescript/return-await": ["error", "error-handling-correctness-only"],
     "anti-slop/max-ternary-depth": ["error", { maxDepth: 2 }],
     "anti-slop/no-array-filter-map": "error",
     "anti-slop/no-chained-type-assertions": "error",
@@ -213,6 +241,10 @@ export default defineConfig({
       files: ["**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**", "**/__tests__/**"],
       rules: {
         complexity: "off",
+        "typescript/no-explicit-any": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-member-access": "off",
         "anti-slop-effect/throw-in-effect-gen": "off",
         "effect/noUnboundedConcurrency": "off",
         "enfect/effect-promise-vs-trypromise": "off",
@@ -230,6 +262,17 @@ export default defineConfig({
       files: ["**/*.cjs", "**/*.mjs", "**/*.config.js"],
       rules: { "effect/noDynamicImports": "off" },
     },
+    {
+      // Untyped files have no types for the type-aware rules to check against.
+      files: ["**/*.{js,jsx,mjs,cjs}"],
+      rules: {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+      },
+    },
   ],
 });
 ```
@@ -237,6 +280,8 @@ export default defineConfig({
 Every rule checks the whole file. `["error", { mode: "changed" }]` checks only lines changed on the branch (against the merge base with the default branch), which ignores old violations and checks new code. Nothing defaults to `"changed"`, Jev rules included. anti-slop's own rules and the Jev rules accept `mode` directly; the `plugins/` wrappers add it to the landmines, ai-guard, cevr `effect`, and `enfect` rules. Built-in Oxlint rules and `effecttsgo/*` cannot take a mode and always check every line. [docs/modes.md](docs/modes.md) covers modes, the pre-commit and pre-push hooks, and CI.
 
 Effect repositories should also run every `@effect/tsgo` diagnostic as an error. Those diagnostics are type-aware and run on the Effect-patched tsrs through `effect-tsgo --tsrs-lint oxlint`, which this repository's `lint` script uses with `--type-check` so the same tsrs pass also typechecks, with no `tsc`; tsrs mode is experimental, and the skill falls back to `oxlint-tsgolint` when it fails. The skill sets this up, and [`oxlint.config.ts`](oxlint.config.ts) in this repository shows the configuration.
+
+Other repositories run the type-aware rules adopted from Cloudflare with `oxlint --type-aware`, which uses the installed `tsrs`. Without the flag, Oxlint skips those rules without reporting it.
 
 ## Roll out a rule
 
@@ -417,6 +462,38 @@ Both Jev and the diff rules use the first credential they find.
 | [`require-readable-spacing`](src/rules/require-readable-spacing.ts) | Require readable spacing between declarations and logical statement groups. |
 | [`require-safety-comment-for-type-assertion`](src/rules/require-safety-comment-for-type-assertion.ts) | Require a nearby SAFETY comment for every TypeScript type assertion except const assertions. |
 
+`no-conditional-spread` also covers `no-conditional-empty-object-spread` from [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) (MIT), so that rule is not added separately; its test cases are ported into the `no-conditional-spread` RuleTester suite.
+
+### Adopted from Cloudflare (native Oxlint, error)
+
+These built-in Oxlint rules, and their options, come from [cloudflare/oxlint-config](https://github.com/cloudflare/oxlint-config) (Apache-2.0). anti-slop only turns them on; Oxlint implements them. The `typescript/` rules marked type-aware need type information: Effect repositories get it from `effect-tsgo --tsrs-lint`, and other repositories from `oxlint --type-aware`.
+
+| Rule | What it checks |
+| --- | --- |
+| `eqeqeq` | Require `===` and `!==`, including for `null` checks. |
+| `curly` | Require braces around every `if`, `else`, `for`, `while`, and `do` body. Autofixable. |
+| `prefer-const` | Require `const` for bindings that are never reassigned. |
+| `no-var` | Disallow `var`. |
+| `no-self-compare` | Disallow comparing a value with itself. |
+| `no-useless-assignment` | Disallow assignments whose value is never read. |
+| `preserve-caught-error` | Require `{ cause }` when a `catch` block throws a new error. |
+| `no-promise-executor-return` | Disallow returning a value from a `new Promise` executor. |
+| `no-fallthrough` | Disallow `switch` cases that fall through without a comment. |
+| `array-callback-return` | Require `return` in callbacks of array methods such as `map` and `filter`. |
+| `no-empty` | Disallow empty blocks. |
+| `no-warning-comments` | Disallow `@nocommit` comments. |
+| `no-console` | Disallow `console` calls; CLIs that print by design opt out per file with a reason. |
+| `typescript/no-explicit-any` | Disallow `any`. Off in tests. |
+| `typescript/no-unsafe-assignment` | Disallow assigning an `any` value (type-aware). Off in tests and JavaScript. |
+| `typescript/no-unsafe-call` | Disallow calling an `any` value (type-aware). Off in JavaScript. |
+| `typescript/no-unsafe-member-access` | Disallow member access on an `any` value (type-aware). Off in tests and JavaScript. |
+| `typescript/no-unsafe-argument` | Disallow passing an `any` value as an argument (type-aware). Off in tests and JavaScript. |
+| `typescript/no-unsafe-return` | Disallow returning an `any` value (type-aware). Off in JavaScript. |
+| `typescript/no-unsafe-type-assertion` | Disallow assertions to a narrower type than the value has (type-aware). |
+| `typescript/switch-exhaustiveness-check` | Require `switch` statements over unions to handle every member (type-aware). |
+| `typescript/no-misused-promises` | Disallow promises where a non-promise is expected, such as `if` conditions and void callbacks (type-aware). |
+| `typescript/return-await` | Require `return await` inside `try` blocks, where dropping it skips the `catch` (type-aware). |
+
 ### Testing (`landmines`, error)
 
 These four rules come from [interfere-inc/landmines](https://github.com/interfere-inc/landmines) by Interfere, Inc., under the MIT license. anti-slop does not vendor them: install `@interfere/landmines` from npm and register its `testing` entry point as the `landmines` plugin. Use only these four, not the package's recommended config, whose other rules (`no-test-doubles`, `no-comments`, `colocated-tests`, `test-file-names`, `package-exports`, `no-explicit-return-types`) conflict with anti-slop's rules or with policies anti-slop leaves to each repository.
@@ -576,4 +653,4 @@ It exits 0 when nothing is weakened, 1 when something is, and 2 when the compari
 
 ## License
 
-MIT. `src/vendor/eslint-stylistic/` is vendored from [ESLint Stylistic](src/vendor/eslint-stylistic/UPSTREAM.md) under its MIT license. The `landmines` testing rules are the MIT-licensed [`@interfere/landmines`](https://github.com/interfere-inc/landmines) npm package, the `effect` runtime rules are the MIT-licensed [`oxlint-plugin-effect`](https://github.com/cevr/effect-oxlint) npm package, the `enfect` rules are the MIT-licensed [`@enfect/oxlint`](https://github.com/mpsuesser/enfect) npm package, and the `ai-guard` rules and `ai-guard integrity` are the MIT-licensed [`eslint-plugin-ai-guard`](https://github.com/ai-guard-dev/eslint-plugin-ai-guard) npm package; all four are used as dependencies. [`src/effect/rules/no-unbounded-retry.ts`](src/effect/rules/no-unbounded-retry.ts) is ported from cevr/effect-oxlint's `noUnboundedRetry` under its MIT license, [`src/effect/rules/throw-in-effect-gen.ts`](src/effect/rules/throw-in-effect-gen.ts) from mpsuesser/enfect's `throw-in-effect-gen` and [`src/effect/rules/stream-large-files.ts`](src/effect/rules/stream-large-files.ts) from enfect's `stream-large-files` pattern under its MIT license, and [`src/rules/no-dev-env-branch.ts`](src/rules/no-dev-env-branch.ts) from eslint-plugin-ai-guard's `no-test-env-branch` under its MIT license. [`skills/design-control-loop/`](skills/design-control-loop/UPSTREAM.md) is vendored from humanlayer/skills under its MIT license, kept in that directory's `LICENSE`.
+MIT. `src/vendor/eslint-stylistic/` is vendored from [ESLint Stylistic](src/vendor/eslint-stylistic/UPSTREAM.md) under its MIT license. The `landmines` testing rules are the MIT-licensed [`@interfere/landmines`](https://github.com/interfere-inc/landmines) npm package, the `effect` runtime rules are the MIT-licensed [`oxlint-plugin-effect`](https://github.com/cevr/effect-oxlint) npm package, the `enfect` rules are the MIT-licensed [`@enfect/oxlint`](https://github.com/mpsuesser/enfect) npm package, and the `ai-guard` rules and `ai-guard integrity` are the MIT-licensed [`eslint-plugin-ai-guard`](https://github.com/ai-guard-dev/eslint-plugin-ai-guard) npm package; all four are used as dependencies. [`src/effect/rules/no-unbounded-retry.ts`](src/effect/rules/no-unbounded-retry.ts) is ported from cevr/effect-oxlint's `noUnboundedRetry` under its MIT license, [`src/effect/rules/throw-in-effect-gen.ts`](src/effect/rules/throw-in-effect-gen.ts) from mpsuesser/enfect's `throw-in-effect-gen` and [`src/effect/rules/stream-large-files.ts`](src/effect/rules/stream-large-files.ts) from enfect's `stream-large-files` pattern under its MIT license, and [`src/rules/no-dev-env-branch.ts`](src/rules/no-dev-env-branch.ts) from eslint-plugin-ai-guard's `no-test-env-branch` under its MIT license. The native rules listed under "Adopted from Cloudflare", with their options, come from [cloudflare/oxlint-config](https://github.com/cloudflare/oxlint-config) under its Apache-2.0 license, and the `no-conditional-spread` test cases for empty-object branches are ported from [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop)'s `no-conditional-empty-object-spread` under its MIT license. [`skills/design-control-loop/`](skills/design-control-loop/UPSTREAM.md) is vendored from humanlayer/skills under its MIT license, kept in that directory's `LICENSE`.
