@@ -94,7 +94,7 @@ export const GATEWAY_DEFAULT_DECISION_MODEL = "typesafe-ai/jev";
 
 /** Where the decision model runs: TypeSafe directly or through AI Gateway. */
 export type DecisionTarget =
-  | { readonly kind: "typesafe"; readonly apiKey: string; readonly baseURL: string }
+  | { readonly kind: "typesafe"; readonly apiKey: string; readonly baseURL: string; readonly headers?: Readonly<Record<string, string>> }
   | { readonly kind: "gateway"; readonly apiKey?: string; readonly baseURL?: string };
 
 const questionRef = (index: number): string => `r${index}`;
@@ -117,7 +117,7 @@ export function decisionModelBackend(options: {
       const model =
         target.kind === "typesafe"
           ? (await importOptional(loadTypeSafeAi, "decision-model", `${AI_PACKAGES} @ai-sdk/typesafe-ai`))
-              .createTypeSafeAi({ apiKey: target.apiKey, baseURL: stripSlashes(target.baseURL) })
+              .createTypeSafeAi({ apiKey: target.apiKey, baseURL: stripSlashes(target.baseURL), headers: target.headers })
               .decisionModel(options.model)
           : ai
               .createGateway({
@@ -354,6 +354,19 @@ function withApiVersion(url: string): string {
   return base.endsWith("/v1") ? base : `${base}/v1`;
 }
 
+/** `TYPESAFE_HEADERS` is a JSON object of extra request headers, such as a proxy's access headers. */
+function parseHeaders(raw: string): Readonly<Record<string, string>> | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (!isRecord(parsed)) { return undefined; }
+  const headers = Object.entries(parsed).flatMap(([name, value]): Array<[string, string]> => (typeof value === "string" ? [[name, value]] : []));
+  return headers.length === Object.keys(parsed).length ? Object.fromEntries(headers) : undefined;
+}
+
 const isOff = (value: string | undefined): boolean => value !== undefined && ["0", "false", "no", "off"].includes(value.toLowerCase());
 
 /** The reason given when no backend is requested and no judge of any kind is configured. */
@@ -406,6 +419,11 @@ export function chooseBackend(
     if (typesafeKey !== undefined) {
       const baseURL = envValue(env, "TYPESAFE_AI_BASE_URL");
       const legacyURL = envValue(env, "TYPESAFE_BASE_URL");
+      const rawHeaders = envValue(env, "TYPESAFE_HEADERS");
+      const headers = rawHeaders === undefined ? undefined : parseHeaders(rawHeaders);
+      if (rawHeaders !== undefined && headers === undefined) {
+        return { ok: false, name, reason: "TYPESAFE_HEADERS must be a JSON object of string values" };
+      }
       return {
         ok: true,
         backend: decisionModelBackend({
@@ -414,6 +432,7 @@ export function chooseBackend(
             kind: "typesafe",
             apiKey: typesafeKey,
             baseURL: baseURL ?? (legacyURL === undefined ? TYPESAFE_DEFAULT_BASE_URL : withApiVersion(legacyURL)),
+            headers,
           },
           model: model ?? TYPESAFE_DEFAULT_MODEL,
         }),
