@@ -100,16 +100,18 @@ export TYPESAFE_API_KEY="..."           # or TYPESAFE_AI_API_KEY, the AI SDK pro
 # Optional:
 export TYPESAFE_AI_BASE_URL="https://api.typesafe.ai/v1"   # or the legacy TYPESAFE_BASE_URL="https://api.typesafe.ai"
 export TYPESAFE_DEFAULT_MODEL="jev-latest"
+export TYPESAFE_HEADERS='{"X-Proxy-Token":"..."}'   # extra request headers, for a proxy or gateway that needs them
 ```
 
-The runner calls `experimental_decide` from `ai` with `createTypeSafeAi({ apiKey, baseURL })
+The runner calls `experimental_decide` from `ai` with `createTypeSafeAi({ apiKey, baseURL, headers })
 .decisionModel(model)` from `@ai-sdk/typesafe-ai`. Every rule is a `boolean` question
 (`{ type: "boolean", instructions: <rule question> }`) against the change set as `state`, and the
 provider sends one `POST {baseURL}/systemone` with the questions as TypeSafe `noul` questions.
-`TYPESAFE_AI_BASE_URL` includes `/v1`; a legacy `TYPESAFE_BASE_URL` host gets `/v1` appended. The
-answer's `probability` is the probability of yes, and `result.response.modelId` is the version that
-answered (the requested id when TypeSafe does not report one), which the report prints. The
-decision model gives a probability only, without evidence or file lists.
+`TYPESAFE_AI_BASE_URL` includes `/v1`; a legacy `TYPESAFE_BASE_URL` host gets `/v1` appended.
+`TYPESAFE_HEADERS` must be a JSON object of string values; anything else skips the diff rules with
+that reason. The answer's `probability` is the probability of yes, and `result.response.modelId` is
+the version that answered (the requested id when TypeSafe does not report one), which the report
+prints. The decision model gives a probability only, without evidence or file lists.
 
 Without a TypeSafe key, `AI_GATEWAY_API_KEY` (or a Vercel deployment's `VERCEL_OIDC_TOKEN`) sends
 the same questions through AI Gateway (`POST {gateway}/decision-model`) with the model

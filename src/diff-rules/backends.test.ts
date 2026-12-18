@@ -128,6 +128,27 @@ test("decision model: longContext sends TypeSafe's long-context header", async (
   });
 });
 
+test("decision model: TYPESAFE_HEADERS adds request headers, and malformed values are refused", async () => {
+  await withServer([systemOneReply({ type: "noul", noul: 0.2 }, { type: "noul", noul: 0.3 })], async (server) => {
+    const env = { TYPESAFE_API_KEY: "sk-test", TYPESAFE_BASE_URL: server.url, TYPESAFE_HEADERS: '{"X-Proxy-Id":"id","X-Proxy-Secret":"secret"}' };
+    const chosen = chooseBackend(undefined, resolveConfig({}), env, {});
+    assert.ok(chosen.ok);
+    assert.ok(!chosen.backend.identity.includes("secret"), "header values stay out of the cache identity");
+    await chosen.backend.ask(rules, input("d"));
+    const [request] = server.requests;
+    assert.equal(request?.headers.authorization, "Bearer sk-test");
+    assert.equal(request?.headers["x-proxy-id"], "id");
+    assert.equal(request?.headers["x-proxy-secret"], "secret");
+  });
+  for (const value of ["X-Proxy-Id: id", '["X-Proxy-Id"]', '{"X-Retries":3}', "null"]) {
+    assert.deepEqual(chooseBackend(undefined, resolveConfig({}), { TYPESAFE_API_KEY: "k", TYPESAFE_HEADERS: value }, {}), {
+      ok: false,
+      name: "decision-model",
+      reason: "TYPESAFE_HEADERS must be a JSON object of string values",
+    }, value);
+  }
+});
+
 test("decision model: reports the requested model when the response names none", async () => {
   await withServer([systemOneReply({ type: "noul", noul: 0.2 }, { type: "noul", noul: 0.3 }, null)], async (server) => {
     const answers = await typesafe(server.url).ask(rules, input("d"));
