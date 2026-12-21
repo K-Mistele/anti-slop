@@ -144,6 +144,7 @@ export default defineConfig({
     "anti-slop/no-conditional-spread": "error",
     "anti-slop/no-dev-env-branch": "error",
     "anti-slop/no-disabled-type-assertion-rules": "error",
+    "anti-slop/no-in-operator": "error",
     "anti-slop/no-instanceof": "error",
     "anti-slop/no-known-value-widening": "error",
     "anti-slop/no-module-mocking": "error",
@@ -444,6 +445,7 @@ Both Jev and the diff rules use the first credential they find.
 | [`no-conditional-spread`](src/rules/no-conditional-spread.ts) | Disallow spreading ternary and logical expressions. Build the value explicitly instead. |
 | [`no-dev-env-branch`](src/rules/no-dev-env-branch.ts) | Disallow production code that returns fake data (mock-named values, literal objects and arrays) or a success result, or skips a check, when it detects development mode (`process.env.NODE_ENV === "development"`, `!== "production"`, `import.meta.env.DEV`, `__DEV__`). Development-only tooling, logging, and configuration are allowed. Ported from ai-guard's `no-test-env-branch` (MIT). |
 | [`no-disabled-type-assertion-rules`](src/rules/no-disabled-type-assertion-rules.ts) | Disallow inline disable comments for the type-assertion rules, and disable comments that name no rule. |
+| [`no-in-operator`](src/rules/no-in-operator.ts) | Disallow `key in value` checks, including private brand checks and type guards; external values must be decoded into meaningful types at their I/O boundary. A union of your own types branches on a discriminant field instead. `for...in` loops and mapped types are not reported. |
 | [`no-instanceof`](src/rules/no-instanceof.ts) | Disallow every `instanceof` expression. Use `Schema.is(X)` for schemas and `Schema.Class` values, `Predicate.isTagged`, a `_tag` refinement, or `Schema.is` for tagged errors, `Predicate.isError` for unknown thrown values, and `Array.isArray`, `Predicate.isDate`, and similar predicates for builtins. `effecttsgo/instance-of-schema` covers only `instanceof` against Effect Schema types, so this rule covers the rest, including tests. |
 | [`no-known-value-widening`](src/rules/no-known-value-widening.ts) | Disallow syntactically established values from flowing into explicitly broad or anonymous target types that discard useful evidence. |
 | [`no-module-mocking`](src/rules/no-module-mocking.ts) | Disallow Vitest and Jest module mocking; tests must replace dependencies through real interfaces. |
