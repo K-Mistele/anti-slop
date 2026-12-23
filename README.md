@@ -74,7 +74,7 @@ Without `--skill`, `npx skills add K-Mistele/anti-slop` lets you pick from all o
 git clone --depth 1 https://github.com/K-Mistele/anti-slop /tmp/anti-slop
 mkdir -p tools/oxlint && cp -R /tmp/anti-slop/src tools/oxlint/anti-slop
 npm install --save-dev --save-exact oxlint@1.96.0 @oxlint/plugins@1.96.0 @interfere/landmines@0.1.0
-npm install --save-dev --save-exact eslint-plugin-ai-guard@1.4.8 @typescript-eslint/parser@8.73.0 tsrs@7.1.0-beta.tsrs8
+npm install --save-dev --save-exact eslint-plugin-ai-guard@1.4.12 @typescript-eslint/parser@8.73.0 tsrs@7.1.0-beta.tsrs8
 npm install --save-dev --save-exact @effect/tsgo@0.74.4 @enfect/oxlint@0.10.1 # Effect repositories only
 npm install --save-dev --save-exact oxlint-plugin-effect@0.32.4 # Effect 4.1 or later only
 ```

@@ -37,7 +37,7 @@ Complete when the operation and target path are established and pre-existing wor
    | `oxlint` | `1.96.0` | Always |
    | `@oxlint/plugins` | `1.96.0` | Always; the copied source imports it |
    | `@interfere/landmines` | `0.1.0` | Always |
-   | `eslint-plugin-ai-guard` | `1.4.8` | Always |
+   | `eslint-plugin-ai-guard` | `1.4.12` | Always |
    | `@typescript-eslint/parser` | `8.73.0` | Always; `ai-guard integrity` needs it to read TypeScript |
    | `@effect/tsgo` | `0.74.4` | Effect repositories |
    | `tsrs` | `7.1.0-beta.tsrs8` | Always; the type-aware rules in step 3 run on it |
