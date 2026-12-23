@@ -30,7 +30,7 @@
     "@typescript-eslint/parser": "8.73.0",
     "ai": "7.0.173",
     "effect": "4.2.0",
-    "eslint-plugin-ai-guard": "1.4.8",
+    "eslint-plugin-ai-guard": "1.4.12",
     "oxlint": "1.96.0",
     "oxlint-plugin-effect": "0.32.4",
     "oxlint-plugin-jev": "file:vendor/oxlint-plugin-jev",
