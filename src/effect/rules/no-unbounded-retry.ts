@@ -107,7 +107,8 @@ function applyCombinator(reader: ScheduleReader, current: Bound, member: string,
 	const others = args.map((argument) => scheduleBound(reader, argument));
 	if (intersections.has(member)) { return both([current, ...others]); }
 	if (unions.has(member)) { return every([current, ...others]); }
-	return current;
+	// `Schedule.while` may stop the schedule, depending on its predicate.
+	return member === "while" && current === "unbounded" ? "unknown" : current;
 }
 
 /** Apply one `.pipe` step to the bound of the schedule before it. A step that is not a Schedule combinator is unknown. */
@@ -119,6 +120,16 @@ function applyStep(reader: ScheduleReader, current: Bound, step: ESTree.Expressi
 	if (member === null || resolved.type !== "CallExpression") { return "unknown"; }
 	const args = expressionArguments(resolved);
 	return args === null ? "unknown" : applyCombinator(reader, current, member, args);
+}
+
+/** The bound of `Schedule.max([...])` or `Schedule.min([...])`. Other members, spreads and arrays behind a binding are unknown. */
+function arrayBound(reader: ScheduleReader, member: string, schedules: ESTree.Expression): Bound {
+	if (member !== "max" && member !== "min") { return "unknown"; }
+	const array = unwrapExpression(schedules);
+	if (array.type !== "ArrayExpression" || array.elements.length === 0) { return "unknown"; }
+	const bounds = array.elements.map((element): Bound =>
+		element === null || element.type === "SpreadElement" ? "unknown" : scheduleBound(reader, element));
+	return member === "max" ? both(bounds) : every(bounds);
 }
 
 /** Whether a schedule expression stops on its own. */
@@ -142,8 +153,9 @@ function scheduleBound(reader: ScheduleReader, expression: ESTree.Expression): B
 	if (boundedConstructors.has(member)) { return "bounded"; }
 	const args = expressionArguments(node);
 	const [self, ...rest] = args ?? [];
+	if (self === undefined) { return "unknown"; }
+	if (rest.length === 0) { return arrayBound(reader, member, self); }
 	// Data-first combinators take the schedule first: `Schedule.upTo(schedule, { times: 3 })`.
-	if (self === undefined || rest.length === 0) { return "unknown"; }
 	return applyCombinator(reader, scheduleBound(reader, self), member, rest);
 }
 
@@ -236,7 +248,7 @@ export const noUnboundedRetryRule = defineRule({
 		},
 		messages: {
 			unboundedRetry:
-				"This retry never gives up. Bound it with `times`, `Schedule.upTo({ times })` or `Schedule.upTo({ duration })`, `Schedule.max(schedule, Schedule.recurs(n))`, or a later `Effect.timeout`.",
+				"This retry never gives up. Bound it with `times`, `Schedule.upTo({ times })` or `Schedule.upTo({ duration })`, `Schedule.max([schedule, Schedule.recurs(n)])`, or a later `Effect.timeout`.",
 		},
 	},
 	create(context) {
