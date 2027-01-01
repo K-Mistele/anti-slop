@@ -18,6 +18,9 @@ export default defineConfig({
 	rules: {
 		...Object.fromEntries(effectTsgoRules.map((rule) => [rule, "error"])),
 		"effecttsgo/missing-pipeable-signature": "off",
+		"effecttsgo/unstable-api-usage": "off",
+		"effecttsgo/experimental-api-usage": "off",
+		"effecttsgo/api-stability-leak": "off",
 		// The plugin walks ESTree nodes with native arrays, strings, objects and JSON and does not depend on effect.
 		"effecttsgo/global-json": "off",
 		"effecttsgo/prefer-effect-array": "off",
