@@ -8,6 +8,8 @@ const imports = `
 	import * as Effect from "effect/Effect";
 	import * as Layer from "effect/Layer";
 `;
+const tagOnly = `${imports}
+	export class WorkerBindings extends Context.Service<WorkerBindings, { readonly loader: Loader }>()("@app/WorkerBindings") {}`;
 
 tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLayerRule, {
 	valid: [
@@ -36,9 +38,7 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 			static readonly layerRouter = HttpRouter.middleware(Effect.succeed(1));
 			static readonly layerStreams = Layer.effect(Streams, Widgets.use((widgets) => Effect.succeed(widgets)));
 		}`,
-		// A tag-only service is provided by its host; allowed by default.
-		`${imports}
-		export class WorkerBindings extends Context.Service<WorkerBindings, { readonly loader: Loader }>()("@app/WorkerBindings") {}`,
+		{ code: tagOnly, options: [{ allowTagOnly: true }] },
 		// Layer.effect from the service's own make, outside the class.
 		`${imports}
 		export const live = Layer.effect(AppRegistry, AppRegistry.make);
@@ -62,10 +62,20 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 	],
 	invalid: [
 		{
-			code: `${imports}
-			export class WorkerBindings extends Context.Service<WorkerBindings, { readonly loader: Loader }>()("@app/WorkerBindings") {}`,
+			code: tagOnly,
+			errors: [{ messageId: "missingMake", data: { name: "WorkerBindings" } }],
+		},
+		{
+			code: tagOnly,
 			options: [{ allowTagOnly: false }],
 			errors: [{ messageId: "missingMake", data: { name: "WorkerBindings" } }],
+		},
+		{
+			code: `${imports}
+			export class Store extends Context.Service<Store, StoreShape>()("@app/Store") {
+				static readonly layer = Layer.effect(this, buildStore);
+			}`,
+			errors: [{ messageId: "missingMake", data: { name: "Store" } }],
 		},
 		{
 			code: `${imports}
@@ -121,7 +131,10 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 			import { Context, Effect, Layer } from "effect";
 			export class Board extends Context.Service<Board, BoardShape>()("@app/Board") {}
 			export const layerBoard = Layer.effect(Board, makeBoard);`,
-			errors: [{ messageId: "inlineLayerEffect", data: { service: "Board" } }],
+			errors: [
+				{ messageId: "missingMake", data: { name: "Board" } },
+				{ messageId: "inlineLayerEffect", data: { service: "Board" } },
+			],
 		},
 	],
 });

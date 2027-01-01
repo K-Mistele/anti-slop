@@ -114,8 +114,8 @@ const isEffectPackage = (source: string | null): boolean =>
 	source !== null && (source === "effect" || source.startsWith("effect/") || source.startsWith("@effect/"));
 
 function readOptions(option: unknown): { readonly allowTagOnly: boolean } {
-	if (typeof option !== "object" || option === null || !("allowTagOnly" in option)) { return { allowTagOnly: true }; }
-	return { allowTagOnly: option.allowTagOnly !== false };
+	if (typeof option !== "object" || option === null || !("allowTagOnly" in option)) { return { allowTagOnly: false }; }
+	return { allowTagOnly: option.allowTagOnly === true };
 }
 
 /** Require each Context.Service to own its constructor as `make` and its layer as `Layer.effect(this, this.make)`. */
@@ -145,7 +145,7 @@ export const requireServiceMakeLayerRule = defineRule({
 				additionalProperties: false,
 			},
 		],
-		defaultOptions: [{ allowTagOnly: true }],
+		defaultOptions: [{ allowTagOnly: false }],
 	},
 	create(context) {
 		if (isTestFile(context.filename)) { return {}; }
