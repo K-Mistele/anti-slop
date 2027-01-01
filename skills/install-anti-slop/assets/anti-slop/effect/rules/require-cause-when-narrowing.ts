@@ -9,6 +9,7 @@ import {
 	keyName,
 	moduleCallName,
 	moduleMemberName,
+	pipeReceiver,
 	precedingSteps,
 	returnedExpressions,
 	unwrapNode,
@@ -95,6 +96,18 @@ function constructedErrors(handler: FunctionNode, names: EffectModuleNames): rea
 	return [...new Set(found)];
 }
 
+/** A data-first source, or the steps of the `x.pipe(...)` and `pipe(x, ...)` calls that built it. */
+function sourceSteps(source: ESTree.Node): readonly ESTree.Node[] {
+	const expression = unwrapNode(source);
+	if (expression.type !== "CallExpression") { return [expression]; }
+	const receiver = pipeReceiver(expression);
+	if (receiver !== null) { return [...sourceSteps(receiver), ...expression.arguments]; }
+	const callee = unwrapNode(expression.callee);
+	const [first, ...rest] = expression.arguments;
+	if (first === undefined || callee.type !== "Identifier" || callee.name !== "pipe") { return [expression]; }
+	return [...sourceSteps(first), ...rest];
+}
+
 /** Whether `node` is a call of a tap operator, or the operator itself. */
 function isTapStep(node: ESTree.Node, names: EffectModuleNames): boolean {
 	const expression = unwrapNode(node);
@@ -128,7 +141,7 @@ export const requireCauseWhenNarrowingRule = defineRule({
 				const constructed = constructedErrors(handler, names).find((construction) => !passesCause(construction));
 				if (constructed === undefined) { return; }
 				const dataFirstSource = node.arguments.length > 1 ? node.arguments[0] : undefined;
-				const earlier = dataFirstSource === undefined ? precedingSteps(node) : [dataFirstSource];
+				const earlier = dataFirstSource === undefined ? precedingSteps(node) : sourceSteps(dataFirstSource);
 				if (earlier.some((step) => isTapStep(step, names))) { return; }
 				const callee = unwrapNode(constructed.callee);
 				const errorName =

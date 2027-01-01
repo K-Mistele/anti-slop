@@ -19,6 +19,12 @@ tester.run("anti-slop-effect/require-cause-when-narrowing", requireCauseWhenNarr
 		const a = decode(text).pipe(Effect.tapError(Effect.logError), Effect.mapError(() => BadRequest.make({ reason: "Invalid JSON" })));
 		const b = Effect.fn("decode")(function* () {}, Effect.tapCause(Effect.logError), Effect.catch(() => Effect.fail(new Failed())));
 		const c = Effect.mapError(Effect.tapErrorCause(decode(text), Effect.logError), () => new Failed());`,
+		// Capture inside a piped data-first source.
+		`${imports}
+		const a = Effect.mapError(decode(text).pipe(Effect.tapError(Effect.logError)), () => new Failed());
+		const b = Effect.catch(decode(text).pipe(Effect.tapCause(Effect.logError)).pipe(Effect.map(f)), () => Effect.fail(new Failed()));
+		const c = Effect.mapError(pipe(decode(text), Effect.tapError(Effect.logError)), () => new Failed());
+		const d = Effect.mapError(pipe(Effect.tapError(decode(text), Effect.logError), Effect.map(f)), () => new Failed());`,
 		// Specific expected tags are handled on purpose.
 		`${imports}
 		const a = load.pipe(Effect.catchTag("NotFound", () => Effect.fail(new Missing())));
@@ -64,6 +70,20 @@ tester.run("anti-slop-effect/require-cause-when-narrowing", requireCauseWhenNarr
 			const a = read.pipe(Effect.tapError(Effect.logError)).pipe(Effect.map(f), Effect.mapError(() => new Failed()));
 			const b = read.pipe(Effect.mapError(() => new Failed()), Effect.tapError(Effect.logError));`,
 			errors: [missingCause("Effect.mapError", "Failed")],
+		},
+		// A data-first source without a tap, taps on another effect, and a tap that only runs after narrowing.
+		{
+			code: `${imports}
+			const a = Effect.mapError(read.pipe(Effect.map(f)), () => new Failed());
+			const b = Effect.mapError(Effect.andThen(read, Effect.tapError(save, Effect.logError)), () => new Unavailable());
+			const c = Effect.mapError(Effect.raceFirst(Effect.tapError(read, Effect.logError), save), () => new Conflict());
+			const d = Effect.mapError(read, () => new Rejected()).pipe(Effect.tapError(Effect.logError));`,
+			errors: [
+				missingCause("Effect.mapError", "Failed"),
+				missingCause("Effect.mapError", "Unavailable"),
+				missingCause("Effect.mapError", "Conflict"),
+				missingCause("Effect.mapError", "Rejected"),
+			],
 		},
 	],
 });
