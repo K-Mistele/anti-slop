@@ -128,13 +128,39 @@ export function moduleMemberName(
 	return expression.property.name;
 }
 
-/** The member name when `node` is a call of `<module>.<member>(...)`, else null. */
+/** Resolve one immutable alias, e.g. `const install = Layer.effect`, but not mutable or dynamic callees. */
+function calleeReference(callee: ESTree.Expression, sourceCode: SourceCode): ESTree.Expression {
+	if (callee.type !== "Identifier") { return callee; }
+	const definition = resolveIdentifier(sourceCode, callee)?.defs[0];
+	if (definition?.parent?.type !== "VariableDeclaration" || definition.parent.kind !== "const") { return callee; }
+	const { node } = definition;
+	return node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init !== null
+		? unwrapExpression(node.init)
+		: callee;
+}
+
+function importedMember(reference: ESTree.Expression, names: EffectModuleNames, module: EffectModule, sourceCode: SourceCode): string | null {
+	if (reference.type === "Identifier") {
+		const definition = resolveIdentifier(sourceCode, reference)?.defs[0];
+		if (definition?.node.type !== "ImportSpecifier" || definition.parent?.type !== "ImportDeclaration") { return null; }
+		return definition.parent.source.value === `effect/${module}` ? importedName(definition.node) : null;
+	}
+	const member = moduleMemberName(reference, names, module);
+	if (member === null || reference.type !== "MemberExpression" || reference.object.type !== "Identifier") { return null; }
+	return resolveIdentifier(sourceCode, reference.object)?.defs[0]?.type === "ImportBinding" ? member : null;
+}
+
+/** With sourceCode, also resolve named imports from `effect/<module>` and immutable aliases. */
 export function moduleCallName(
 	node: ESTree.Node | null | undefined,
 	names: EffectModuleNames,
 	module: EffectModule,
+	sourceCode?: SourceCode,
 ): string | null {
-	return node?.type === "CallExpression" ? moduleMemberName(unwrapExpression(node.callee), names, module) : null;
+	if (node?.type !== "CallExpression") { return null; }
+	const callee = unwrapExpression(node.callee);
+	if (sourceCode === undefined) { return moduleMemberName(callee, names, module); }
+	return importedMember(calleeReference(callee, sourceCode), names, module, sourceCode);
 }
 
 /** The parts of `class X extends Context.Service<...>()("key", options) {}`. */
@@ -145,14 +171,12 @@ export interface ServiceClass {
 }
 
 /** Read a Context.Service class declaration, or null when the class is not one. */
-export function serviceClass(node: ESTree.Class, names: EffectModuleNames): ServiceClass | null {
+export function serviceClass(node: ESTree.Class, names: EffectModuleNames, sourceCode?: SourceCode): ServiceClass | null {
 	if (node.superClass === null) { return null; }
 	const superClass = unwrapExpression(node.superClass);
 	if (superClass.type !== "CallExpression") { return null; }
 	const factory = unwrapExpression(superClass.callee);
-	if (factory.type !== "CallExpression" || moduleMemberName(unwrapExpression(factory.callee), names, "Context") !== "Service") {
-		return null;
-	}
+	if (moduleCallName(factory, names, "Context", sourceCode) !== "Service") { return null; }
 	const optionsArgument = superClass.arguments[1];
 	const options =
 		optionsArgument !== undefined && optionsArgument.type !== "SpreadElement"
