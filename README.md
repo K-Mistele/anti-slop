@@ -428,6 +428,7 @@ Both Jev and the diff rules use the first credential they find.
 | Variable | Used by | Notes |
 | --- | --- | --- |
 | `TYPESAFE_API_KEY` (or `TYPESAFE_AI_API_KEY`) | Jev, diff rules (`decision-model`) | Get a key at <https://console.typesafe.ai>. |
+| `TYPESAFE_HEADERS` | Diff rules (`decision-model`) | Optional extra request headers for TypeSafe as a JSON object, such as `{"X-Proxy-Token":"..."}`, for a proxy or gateway that needs them. |
 | `AI_GATEWAY_API_KEY` | Jev (gateway model ids, judge mode), diff rules (both model backends) | Uses AI Gateway model ids, such as `typesafe-ai/jev` or `openai/gpt-5-mini`. |
 | `LLM_JUDGE_BASE_URL` with `LLM_JUDGE_MODEL`, optional `LLM_JUDGE_API_KEY` | Diff rules (`llm-judge`) | Works with any OpenAI-compatible server. Needs `@ai-sdk/openai-compatible`. |
 | `--command`, `ANTI_SLOP_DIFF_RULES_COMMAND`, or `command` in the config | Diff rules (`command`) | The command reads the prompt on stdin and prints JSON. It needs no packages. |
