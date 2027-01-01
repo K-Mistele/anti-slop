@@ -100,6 +100,7 @@ Complete when the operation and target path are established and pre-existing wor
      "anti-slop/no-conditional-spread": "error",
      "anti-slop/no-dev-env-branch": "error",
      "anti-slop/no-disabled-type-assertion-rules": "error",
+     "anti-slop/no-in-operator": "error",
      "anti-slop/no-instanceof": "error",
      "anti-slop/no-known-value-widening": "error",
      "anti-slop/no-module-mocking": "error",
