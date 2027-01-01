@@ -10,7 +10,6 @@ const imports = `
 `;
 const tagOnly = `${imports}
 	export class WorkerBindings extends Context.Service<WorkerBindings, { readonly loader: Loader }>()("@app/WorkerBindings") {}`;
-const missingMake = { messageId: "missingMake", data: { name: "WorkerBindings" } };
 
 tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLayerRule, {
 	valid: [
@@ -40,24 +39,6 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 			static readonly layerStreams = Layer.effect(Streams, Widgets.use((widgets) => Effect.succeed(widgets)));
 		}`,
 		{ code: tagOnly, options: [{ allowTagOnly: true }] },
-		`
-		import { Service as Tag } from "effect/Context";
-		import { effect as install } from "effect/Layer";
-		export class Users extends Tag<Users, Shape>()("Users", { make }) {
-			static readonly layer = install(this)(this.make);
-		}
-		export const live = install(Users, Users.make);`,
-		`${imports}
-		export function layerSomeService() {
-			return Layer.mergeAll(SomeService.layer, Other.layer).pipe(Layer.provide(Config.layer));
-		}
-		export const layerUsers = (id: string) => Users.layer(id);
-		const wire = Layer.provide;
-		export const layerApp = () => wire(Users.layer, Config.layer);
-		export const bind = (host: Host) => Layer.succeed(WorkerBindings, host.bindings);
-		export const port = Layer.succeed(HttpPort, 3000);
-		export const dynamic = () => Layer.succeed(selectTag(), create());
-		export const provide = (value: Bindings) => Layer.succeed(WorkerBindings)(value);`,
 		// Layer.effect from the service's own make, outside the class.
 		`${imports}
 		export const live = Layer.effect(AppRegistry, AppRegistry.make);
@@ -65,14 +46,7 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 		// Tags owned by the Effect packages cannot be given a make.
 		`${imports}
 		import { LanguageModel } from "effect/unstable/ai";
-		export const layer = Layer.effect(LanguageModel.LanguageModel, make(options));
-		export const supplied = Layer.succeed(LanguageModel.LanguageModel, buildModel());`,
-		`${imports}
-		import { effect as build } from "other-library";
-		const install = Layer.effect;
-		export const unrelated = (Layer: Other, install: Build) => [
-			Layer.effect(Users, create()), install(Users, create()), build(Users, create()),
-		];`,
+		export const layer = Layer.effect(LanguageModel.LanguageModel, make(options));`,
 		// Not Effect's Context.
 		`
 		import * as Context from "other-library";
@@ -82,20 +56,25 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 		}`,
 		{
 			filename: "registry.test.ts",
-			code: `${tagOnly}
-			export const layerTest = Layer.effect(AppRegistry, Effect.gen(function* () { return {}; }));
-			export const fake = Layer.succeed(WorkerBindings, { loader });`,
+			code: `${imports}
+			export const layerTest = Layer.effect(AppRegistry, Effect.gen(function* () { return {}; }));`,
 		},
 	],
 	invalid: [
-		{ code: tagOnly, errors: [missingMake] },
-		{ code: tagOnly, options: [{}], errors: [missingMake] },
-		{ code: tagOnly, options: [{ allowTagOnly: null }], errors: [missingMake] },
-		{ code: tagOnly, options: [{ allowTagOnly: false }], errors: [missingMake] },
 		{
-			code: `
-			import { Service as Tag } from "effect/Context";
-			export class Store extends Tag<Store, Shape>()("Store") {}`,
+			code: tagOnly,
+			errors: [{ messageId: "missingMake", data: { name: "WorkerBindings" } }],
+		},
+		{
+			code: tagOnly,
+			options: [{ allowTagOnly: false }],
+			errors: [{ messageId: "missingMake", data: { name: "WorkerBindings" } }],
+		},
+		{
+			code: `${imports}
+			export class Store extends Context.Service<Store, StoreShape>()("@app/Store") {
+				static readonly layer = Layer.effect(this, buildStore);
+			}`,
 			errors: [{ messageId: "missingMake", data: { name: "Store" } }],
 		},
 		{
@@ -103,7 +82,6 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 			export class Builds extends Context.Service<Builds, { readonly latest: Effect.Effect<void> }>()("@app/Builds") {
 				static readonly layerWatch = (input: Input) => Layer.effect(this, Effect.gen(function* () { return { latest: Effect.void }; }));
 			}`,
-			options: [{ allowTagOnly: true }],
 			errors: [{ messageId: "missingMake", data: { name: "Builds" } }],
 		},
 		{
@@ -146,7 +124,7 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 			export const FooLive = Layer.effect(Foo, Effect.gen(function* () {
 				return { run: () => Effect.void };
 			}));`,
-			errors: [{ messageId: "inlineLayerEffect", data: { service: "Foo", method: "effect" } }],
+			errors: [{ messageId: "inlineLayerEffect", data: { service: "Foo" } }],
 		},
 		{
 			code: `
@@ -155,47 +133,8 @@ tester.run("anti-slop-effect/require-service-make-layer", requireServiceMakeLaye
 			export const layerBoard = Layer.effect(Board, makeBoard);`,
 			errors: [
 				{ messageId: "missingMake", data: { name: "Board" } },
-				{ messageId: "inlineLayerEffect", data: { service: "Board", method: "effect" } },
+				{ messageId: "inlineLayerEffect", data: { service: "Board" } },
 			],
-		},
-		{
-			code: `${imports}
-			import { SomeService } from "./service.ts";
-			export function layerSomeService() {
-				return Layer.succeed(SomeService, { run: () => Effect.void });
-			}`,
-			errors: [{ messageId: "inlineLayerEffect", data: { service: "SomeService", method: "succeed" } }],
-		},
-		{
-			code: `${imports}
-			const install = Layer.effect;
-			export function layerStore() { return Layer.effect(Store, Store.make); }
-			export const configured = (id: string) => install(Store, Store.make(id)).pipe(Layer.provide(Config.layer));`,
-			errors: [
-				{ messageId: "standaloneLayerFactory", data: { service: "Store" } },
-				{ messageId: "standaloneLayerFactory", data: { service: "Store" } },
-			],
-		},
-		{
-			code: `
-			import { effect as build, succeed } from "effect/Layer";
-			export const layerStore = () => build(Store)(Store.make);
-			export const inline = () => succeed(Store, Store.of({ read }));`,
-			errors: [
-				{ messageId: "standaloneLayerFactory", data: { service: "Store" } },
-				{ messageId: "inlineLayerEffect", data: { service: "Store", method: "succeed" } },
-			],
-		},
-		{
-			code: `
-			import { Layer as L } from "effect";
-			export const build = () => L.succeed(Store)(Store.of({ read }));
-			export const deferred = () => L.sync(Store, () => new StoreImpl());
-			export const live = () => L.effect(Store)(makeStore());
-			export const scoped = () => L.scoped(Store, acquireStore);`,
-			errors: ["succeed", "sync", "effect", "scoped"].map((method) => ({
-				messageId: "inlineLayerEffect", data: { service: "Store", method },
-			})),
 		},
 	],
 });

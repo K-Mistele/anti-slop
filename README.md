@@ -578,9 +578,7 @@ These eleven rules come from [mpsuesser/enfect](https://github.com/mpsuesser/enf
 | [`stream-large-files`](src/effect/rules/stream-large-files.ts) | `fs.readFile` or `fs.readFileString` on a path named like large data (`log`, `export`, `csv`, `jsonl`, ...), taken from a listing (`files[i]`, `entry.path`), or built with a computed file name, which loads the whole file into memory. Stream it with `fs.stream`. Ported from mpsuesser/enfect's `stream-large-files` pattern (MIT). |
 | [`throw-in-effect-gen`](src/effect/rules/throw-in-effect-gen.ts) | `throw` whose nearest enclosing function is the generator of `Effect.gen`, `Effect.fn`, or `Effect.fnUntraced`, which becomes a defect instead of a typed failure. Throws in nested helpers, callbacks, and `try` blocks with a `catch` are not reported. Off for test files. Ported from mpsuesser/enfect's `throw-in-effect-gen` (MIT). |
 
-`require-service-make-layer` requires `make` and a static `layer` even on an otherwise empty `Context.Service` class. For host-provided tags with neither member, opt in with `"anti-slop-effect/require-service-make-layer": ["error", { allowTagOnly: true }]`.
-
-Move construction out of helpers like `layerUsers = () => Layer.succeed(Users, { ... })` and into `Users.make`. Call `Users.layer(options)` instead of writing a function that returns `Layer.effect(Users, Users.make(options))`. Top-level `Layer.effect(Users, Users.make)` bindings, helpers that compose existing layers, and `Layer.succeed` with an existing instance are still allowed.
+`require-service-make-layer` requires both `make` and a static `layer` built from that `make` by default. For host-provided tags that define neither, use `"anti-slop-effect/require-service-make-layer": ["error", { allowTagOnly: true }]`.
 
 ### XState (`anti-slop-xstate`, error)
 

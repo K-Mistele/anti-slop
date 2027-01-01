@@ -18,32 +18,39 @@ import {
 	staticMembers,
 	unwrapExpression,
 	unwrapNode,
+	type EffectModuleNames,
 	type ServiceClass,
 } from "../shared/effect-modules.ts";
 
 const isLayerMemberName = (name: string): boolean => name === "layer" || /^layer[A-Z0-9_]/u.test(name);
 
 /** `this.make`, `ClassName.make`, or a call of either. */
-function isMakeReference(node: ESTree.Expression, service: ServiceClass): boolean {
-	const target = node.type === "CallExpression" ? node.callee : node;
+function isMakeReference(node: ESTree.Node | undefined, service: ServiceClass): boolean {
+	if (node === undefined) { return false; }
+	const expression = unwrapNode(node);
+	const target = expression.type === "CallExpression" ? expression.callee : expression;
 	return classMemberName(target, service) === "make";
 }
 
 /** Whether `node` is `Layer.effect(this, this.make)` or a form built only from it. */
-function isMakeLayer(node: ESTree.Node | null, service: ServiceClass, readLayer: ReadLayer): boolean {
-	if (node === null) { return false; }
+function isMakeLayer(node: ESTree.Node, service: ServiceClass, names: EffectModuleNames): boolean {
 	const expression = unwrapNode(node);
 	if (isFunction(expression)) {
 		const returned = returnedExpressions(expression);
-		return returned.length > 0 && returned.every((value) => isMakeLayer(value, service, readLayer));
+		return returned.length > 0 && returned.every((value) => isMakeLayer(value, service, names));
 	}
 	const receiver = pipeReceiver(expression);
-	if (receiver !== null) { return isMakeLayer(receiver, service, readLayer); }
+	if (receiver !== null) { return isMakeLayer(receiver, service, names); }
 	if (expression.type === "CallExpression") {
 		const sibling = classMemberName(expression.callee, service);
 		if (sibling !== null && isLayerMemberName(sibling)) { return true; }
-		const layer = readLayer(expression);
-		return layer?.method === "effect" && isTarget(layer.target, service) && isMakeReference(layer.make, service);
+		if (moduleCallName(expression, names, "Layer") !== "effect") { return false; }
+		const [target, make] = expression.arguments;
+		return (
+			target !== undefined &&
+			isTarget(target, service) &&
+			isMakeReference(make, service)
+		);
 	}
 	const sibling = classMemberName(expression, service);
 	return sibling !== null && sibling !== "layer" && isLayerMemberName(sibling);
@@ -59,24 +66,17 @@ function isTarget(node: ESTree.Node, service: ServiceClass): boolean {
 
 const layerConstructors: ReadonlySet<string> = new Set(["effect", "scoped", "succeed", "sync"]);
 
-type ReadLayer = (node: ESTree.CallExpression) => {
-	readonly method: string;
-	readonly target: ESTree.Expression;
-	readonly make: ESTree.Expression;
-} | null;
-
-/** Layer.succeed also binds existing instances and configuration values. */
-function isInlineImplementation(value: ESTree.Expression): boolean {
-	return isFunction(value) || value.type === "ObjectExpression" || value.type === "ArrayExpression" ||
-		value.type === "NewExpression" || value.type === "CallExpression";
-}
-
 /** Whether a static member builds this service with a Layer constructor, rather than a layer for another tag. */
-const buildsService = (value: ESTree.Node, service: ServiceClass, readLayer: ReadLayer): boolean =>
+const buildsService = (value: ESTree.Node, service: ServiceClass, names: EffectModuleNames): boolean =>
 	contains(value, (node) => {
-		if (node.type !== "CallExpression") { return false; }
-		const layer = readLayer(node);
-		return layer !== null && isTarget(layer.target, service);
+		const constructor = moduleCallName(node, names, "Layer");
+		return (
+			constructor !== null &&
+			layerConstructors.has(constructor) &&
+			node.type === "CallExpression" &&
+			node.arguments[0] !== undefined &&
+			isTarget(node.arguments[0], service)
+		);
 	});
 
 /** Whether a variant layer refers to the service's make or one of its layers. */
@@ -113,8 +113,9 @@ function importSource(sourceCode: SourceCode, node: ESTree.Node): string | null 
 const isEffectPackage = (source: string | null): boolean =>
 	source !== null && (source === "effect" || source.startsWith("effect/") || source.startsWith("@effect/"));
 
-function allowsTagOnly(option: unknown): boolean {
-	return typeof option === "object" && option !== null && "allowTagOnly" in option && option.allowTagOnly === true;
+function readOptions(option: unknown): { readonly allowTagOnly: boolean } {
+	if (typeof option !== "object" || option === null || !("allowTagOnly" in option)) { return { allowTagOnly: false }; }
+	return { allowTagOnly: option.allowTagOnly === true };
 }
 
 /** Require each Context.Service to own its constructor as `make` and its layer as `Layer.effect(this, this.make)`. */
@@ -135,14 +136,12 @@ export const requireServiceMakeLayerRule = defineRule({
 			invalidVariantLayer:
 				'`{{name}}.{{member}}` does not derive from `{{name}}.layer` or `{{name}}.make`. Write it as `{{name}}.layer.pipe(Layer.provide(...))` or `Layer.effect(this, this.make(options))`. A separate implementation belongs in its own service, or in test/ when it is a fake.',
 			inlineLayerEffect:
-				"This Layer.{{method}} builds `{{service}}` from an inline constructor. Move the constructor into the service class as `make: Effect.gen(...)`, add `static readonly layer = Layer.effect(this, this.make)`, and use `{{service}}.layer` here.",
-			standaloneLayerFactory:
-				"This function builds a separate layer for `{{service}}`. Use `{{service}}.layer` instead, passing any options to the service's layer.",
+				"This Layer.effect builds `{{service}}` from an inline constructor. Move the constructor into the service class as `make: Effect.gen(...)`, add `static readonly layer = Layer.effect(this, this.make)`, and use `{{service}}.layer` here.",
 		},
 		schema: [
 			{
 				type: "object",
-				properties: { allowTagOnly: { type: ["boolean", "null"] } },
+				properties: { allowTagOnly: { type: "boolean" } },
 				additionalProperties: false,
 			},
 		],
@@ -151,24 +150,11 @@ export const requireServiceMakeLayerRule = defineRule({
 	create(context) {
 		if (isTestFile(context.filename)) { return {}; }
 		const names = collectEffectModuleNames(context.sourceCode.ast);
-		const allowTagOnly = allowsTagOnly(context.options?.[0]);
+		const { allowTagOnly } = readOptions(context.options?.[0]);
 		const sourceText = (node: ESTree.Node) => context.sourceCode.getText(node);
 
-		// Effect accepts both Layer.effect(Tag, make) and Layer.effect(Tag)(make).
-		const readLayer: ReadLayer = (node) => {
-			const callee = unwrapExpression(node.callee);
-			const curried = callee.type === "CallExpression" && callee.arguments.length === 1;
-			const call = curried ? callee : node;
-			const method = moduleCallName(call, names, "Layer", context.sourceCode);
-			if (method === null || !layerConstructors.has(method)) { return null; }
-			const [target] = call.arguments;
-			const make = node.arguments[curried ? 0 : 1];
-			if (target === undefined || make === undefined || target.type === "SpreadElement" || make.type === "SpreadElement") { return null; }
-			return { method, target: unwrapExpression(target), make: unwrapExpression(make) };
-		};
-
 		const checkClass = (node: ESTree.Class) => {
-			const service = serviceClass(node, names, context.sourceCode);
+			const service = serviceClass(node, names);
 			if (service === null) { return; }
 			const name = service.name ?? "this service";
 			const members = staticMembers(node);
@@ -181,12 +167,12 @@ export const requireServiceMakeLayerRule = defineRule({
 			const layer = layers.find((member) => member.name === "layer");
 			if (layer === undefined) {
 				context.report({ node: node.id ?? node, messageId: "missingLayer", data: { name } });
-			} else if (!isMakeLayer(layer.value, service, readLayer)) {
+			} else if (layer.value === null || !isMakeLayer(layer.value, service, names)) {
 				context.report({ node: layer.node, messageId: "invalidLayer", data: { name } });
 			}
 			for (const member of layers) {
 				if (member === layer) { continue; }
-				if (member.value === null || !buildsService(member.value, service, readLayer)) { continue; }
+				if (member.value === null || !buildsService(member.value, service, names)) { continue; }
 				if (derivesFromService(member.value, service)) { continue; }
 				context.report({ node: member.node, messageId: "invalidVariantLayer", data: { name, member: member.name } });
 			}
@@ -196,21 +182,13 @@ export const requireServiceMakeLayerRule = defineRule({
 			ClassDeclaration: checkClass,
 			ClassExpression: checkClass,
 			CallExpression(node) {
-				const layer = readLayer(node);
-				if (layer === null) { return; }
-				const { method, target, make } = layer;
-				if (target.type !== "Identifier" && target.type !== "MemberExpression") { return; }
+				if (moduleCallName(node, names, "Layer") !== "effect") { return; }
 				const enclosing = enclosingClass(node);
-				if (enclosing !== null && serviceClass(enclosing, names, context.sourceCode) !== null) { return; }
-				if (method === "succeed" && !isInlineImplementation(make)) { return; }
-				if (isEffectPackage(importSource(context.sourceCode, target))) { return; }
-				const service = sourceText(target);
-				if (isTargetMake(sourceText, target, make)) {
-					if (context.sourceCode.getScope(node).variableScope.type !== "function") { return; }
-					context.report({ node, messageId: "standaloneLayerFactory", data: { service } });
-					return;
-				}
-				context.report({ node, messageId: "inlineLayerEffect", data: { service, method } });
+				if (enclosing !== null && serviceClass(enclosing, names) !== null) { return; }
+				const [target, make] = node.arguments;
+				if (target === undefined || make === undefined || target.type === "SpreadElement" || make.type === "SpreadElement") { return; }
+				if (isTargetMake(sourceText, target, make) || isEffectPackage(importSource(context.sourceCode, target))) { return; }
+				context.report({ node, messageId: "inlineLayerEffect", data: { service: sourceText(unwrapExpression(target)) } });
 			},
 		};
 	},
