@@ -39,6 +39,26 @@ tester.run("anti-slop-effect/no-unbounded-retry", noUnboundedRetryRule, {
 		const answer = ask(prompt).pipe(Effect.retry(Schedule.max(Schedule.spaced("1 second"), Schedule.recurs(3))));`,
 		`${imports}
 		const answer = ask(prompt).pipe(Effect.retry(Schedule.recurs(3)), Effect.retry(Schedule.during("1 minute")));`,
+		// In Effect 4, max stops when any schedule stops, min when all stop.
+		`${imports}
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.max([Schedule.recurs(3), Schedule.spaced("1 second")])));`,
+		`${imports}
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.min([Schedule.recurs(5), Schedule.during("1 minute")])));`,
+		// Schedule.while may stop a schedule, depending on its predicate.
+		`${imports}
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.spaced("1 second").pipe(Schedule.while(({ attempt }) => attempt < 3))));`,
+		`${imports}
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.max([
+			Schedule.spaced("1 second"),
+			Schedule.exponential("1 second").pipe(Schedule.while(({ attempt }) => attempt < 3)),
+		])));`,
+		// A spread may hold the schedule that stops the others.
+		`${imports}
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.max([Schedule.spaced("1 second"), ...schedules])));`,
+		// An array behind a binding may be destructured or changed, so it is left alone.
+		`${imports}
+		const [first, ...rest] = [Schedule.forever, Schedule.recurs(3)] as const;
+		const answer = ask(prompt).pipe(Effect.retry(Schedule.min(rest)));`,
 		// A later timeout bounds the elapsed time of the retry.
 		`${imports}
 		const vcs = request.pipe(Effect.retry(Schedule.spaced("10 millis")), Effect.timeout("2 seconds"));`,
@@ -139,6 +159,22 @@ tester.run("anti-slop-effect/no-unbounded-retry", noUnboundedRetryRule, {
 		{
 			code: `${imports}
 			const answer = ask(prompt).pipe(Effect.retry(Schedule.min(Schedule.spaced("1 second"), Schedule.recurs(3))));`,
+			errors: unbounded,
+		},
+		{
+			code: `${imports}
+			const answer = ask(prompt).pipe(Effect.retry(Schedule.min([Schedule.recurs(3), Schedule.spaced("1 second")])));`,
+			errors: unbounded,
+		},
+		{
+			code: `${imports}
+			const answer = ask(prompt).pipe(Effect.retry(Schedule.max([Schedule.spaced("1 second"), Schedule.exponential("1 second")])));`,
+			errors: unbounded,
+		},
+		// Nothing in a spread can stop a Schedule.min that already recurs forever.
+		{
+			code: `${imports}
+			const answer = ask(prompt).pipe(Effect.retry(Schedule.min([Schedule.forever, ...schedules])));`,
 			errors: unbounded,
 		},
 		// A timeout that runs before the retry does not bound it.
